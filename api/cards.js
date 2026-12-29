@@ -16,7 +16,7 @@ const stats = id => "views/"+id+".json";
 async function read(path) {
   const blob=await get(path,{access:"private",useCache:false});
   if(!blob) return null;
-  return {value:await new Response(blob.stream).json(),etag:blob.blob.etag};
+  return {value:await new Response(blob.stream).json(),etag:blob.blob.etag.replace(/^W\//,"")};
 }
 function authorized(req) {
   const hash=process.env.ONETAP_ADMIN_HASH;
@@ -26,7 +26,7 @@ function authorized(req) {
 }
 function validate(data) {
   const {profile:p,portraitDataUrl:photo,qrDataUrl:qr,paymentUrl:pay,order}=data;
-  if(typeof p?.name!=="string" || !p.name.trim() || p.name.length>80 ||
+  if(typeof p?.name!=="string" || !p.name.trim() || p.name.length>80 || /[<>]/.test(p.name) ||
      typeof p.role!=="string" || p.role.length>70 || !/^\+\d{8,15}$/.test(p.phone) ||
      !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) ||
      (qr!=="" && !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(qr)) ||
@@ -82,10 +82,10 @@ module.exports=async(req,res)=>{
       let card;
       try {card=validate(data)} catch {return res.status(400).json({error:"Проверьте поля и ссылки."})}
       if(Buffer.byteLength(JSON.stringify(card))>3000000)return res.status(413).end();
-      if(id && !version)return res.status(409).end();
+      if(id && (typeof version!=="string" || !/^"[a-zA-Z0-9_-]+"$/.test(version)))return res.status(409).end();
       const key=id||randomBytes(12).toString("base64url");
       const saved=await put(file(key),JSON.stringify(card),{...opts,...(id?{allowOverwrite:true,ifMatch:version}:{})});
-      return res.json({id:key,version:saved.etag});
+      return res.json({id:key,version:saved.etag.replace(/^W\//,"")});
     }
     if(!id)return res.status(400).end();
     if(action==="load"){

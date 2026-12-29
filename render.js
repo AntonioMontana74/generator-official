@@ -1,7 +1,7 @@
 function renderCard({profile, portraitDataUrl, qrDataUrl, paymentUrl, order}, {DOMParser,TEMPLATE,FONT,FONT_LICENSE}) {
   const doc = new DOMParser().parseFromString(TEMPLATE, "text/html");
   const get = id => doc.getElementById(id);
-  doc.querySelector("title").textContent = "ONETAP — " + profile.name;
+  doc.querySelector("title").textContent = "ONETAP — " + profile.name.replace(/[<>]/g,"");
   get("name").textContent = profile.name;
   get("portrait").src = portraitDataUrl;
   get("phone-number").textContent = profile.phone || "Телефон";

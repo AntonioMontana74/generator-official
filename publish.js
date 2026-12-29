@@ -70,7 +70,9 @@ async function copyLink(button,url){
 el("copy-link").onclick=()=>copyLink(el("copy-link"),urlFor(currentId));
 function ready(){
   if(photoLoading||qrLoading)throw Error("Дождитесь обработки изображений.");
-  return readProfile(true);
+  const profile=readProfile(true);
+  if(/[<>]/.test(profile.name))throw Error("Уберите угловые скобки из имени.");
+  return profile;
 }
 async function publish(){
   if(busy)return;

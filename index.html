@@ -342,7 +342,7 @@ const FONT_LICENSE = "Copyright 2024 The Montserrat.Git Project Authors (https:/
 function renderCard({profile, portraitDataUrl, qrDataUrl, paymentUrl, order}, {DOMParser,TEMPLATE,FONT,FONT_LICENSE}) {
   const doc = new DOMParser().parseFromString(TEMPLATE, "text/html");
   const get = id => doc.getElementById(id);
-  doc.querySelector("title").textContent = "ONETAP — " + profile.name;
+  doc.querySelector("title").textContent = "ONETAP — " + profile.name.replace(/[<>]/g,"");
   get("name").textContent = profile.name;
   get("portrait").src = portraitDataUrl;
   get("phone-number").textContent = profile.phone || "Телефон";
@@ -694,7 +694,9 @@ async function copyLink(button,url){
 el("copy-link").onclick=()=>copyLink(el("copy-link"),urlFor(currentId));
 function ready(){
   if(photoLoading||qrLoading)throw Error("Дождитесь обработки изображений.");
-  return readProfile(true);
+  const profile=readProfile(true);
+  if(/[<>]/.test(profile.name))throw Error("Уберите угловые скобки из имени.");
+  return profile;
 }
 async function publish(){
   if(busy)return;
