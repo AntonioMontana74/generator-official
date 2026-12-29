@@ -325,9 +325,9 @@
     #contact-options { color:#fff;background:#151515;border:1px solid #383838;border-radius:20px;padding:22px;width:min(90vw,370px);margin:auto;text-align:left }
     #contact-options::backdrop { background:#000b }
     #contact-options p {font:15px/1.5 system-ui;color:#ccc;margin:10px 0;overflow-wrap:anywhere}
-    #contact-options button {display:block;width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#242424;color:white;font:15px system-ui;cursor:pointer}
+    #contact-options a:not([hidden]), #contact-options button {text-align:center;text-decoration:none;box-sizing:border-box;display:block;width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#242424;color:white;font:15px system-ui;cursor:pointer}
     #contact-options button[hidden] {display:none}
-    #contact-options #share-card {background:white;color:black}
+    #contact-options #dial-contact, #contact-options #share-card {background:white;color:black}
   </style>
 </head>
 <body>
@@ -413,6 +413,8 @@
     <p id="contact-guide"></p>
     <button type="button" id="import-card">Открыть карточку контакта</button>
     <button type="button" id="share-card" hidden>Выбрать приложение</button>
+    <button type="button" id="copy-name" hidden>Скопировать имя</button>
+    <a id="dial-contact" hidden>Открыть набор номера</a>
     <button type="button" id="copy-number">Скопировать номер</button>
     <button type="button" id="export-card">Скачать контакт (.vcf)</button>
     <button type="button" id="dismiss-card">Закрыть</button>
@@ -522,6 +524,26 @@
       ? "В меню «Поделиться» выберите «Контакты» или «Добавить в контакты», если такой пункт доступен."
       : "Нажмите «Открыть карточку контакта». Если браузер скачает ONETAP.vcf, откройте его и выберите «Контакты».";
     if (share.hidden) guide.textContent = "Откройте карточку контакта. Если браузер скачает ONETAP.vcf, откройте его для импорта.";
+    if (isAndroid) {
+      const dial = document.getElementById("dial-contact");
+      const copyName = document.getElementById("copy-name");
+      document.getElementById("import-card").hidden = true;
+      share.textContent = "Передать контакт в приложение";
+      dial.href = "tel:" + cleanPhone;
+      dial.hidden = copyName.hidden = false;
+      const info = document.getElementById("contact-info");
+      info.style.userSelect = "text";
+      guide.textContent = (share.hidden ? "" : "Если в меню приложений есть «Контакты», выберите их. ") +
+        "Можно скопировать имя, открыть набор номера и выбрать «Создать контакт». Вставьте имя и сохраните.";
+      copyName.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(profile.name);
+          copyName.textContent = "Имя скопировано";
+        } catch {
+          guide.textContent = "Выделите имя выше и скопируйте его вручную.";
+        }
+      };
+    }
     function showOptions() {
       if (!options.open) { if (options.showModal) options.showModal(); else options.setAttribute("open",""); }
     }
@@ -543,7 +565,7 @@
       }
     };
     document.getElementById("export-card").onclick = downloadCard;
-    document.getElementById("dismiss-card").onclick = () => options.close();
+    document.getElementById("dismiss-card").onclick = () => options.close ? options.close() : options.removeAttribute("open");
     saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
     function openContact() {
       const form = document.createElement("form");
@@ -570,7 +592,7 @@
         showOptions();
         return;
       }
-      if (isIOS || isAndroid) {
+      if (isIOS && !isAndroid) {
         openContact();
         return;
       }
