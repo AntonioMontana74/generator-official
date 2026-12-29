@@ -321,6 +321,13 @@
         transition: none !important;
       }
     }
+  
+    #contact-options { color:#fff;background:#151515;border:1px solid #383838;border-radius:20px;padding:22px;width:min(90vw,370px);margin:auto;text-align:left }
+    #contact-options::backdrop { background:#000b }
+    #contact-options p {font:15px/1.5 system-ui;color:#ccc;margin:10px 0;overflow-wrap:anywhere}
+    #contact-options button {display:block;width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#242424;color:white;font:15px system-ui;cursor:pointer}
+    #contact-options button[hidden] {display:none}
+    #contact-options #share-card {background:white;color:black}
   </style>
 </head>
 <body>
@@ -400,6 +407,15 @@
       <img id="qr-full" alt="QR-код банка">
     </div>
   </div>
+  <dialog id="contact-options" aria-labelledby="contact-title">
+    <strong id="contact-title">Сохранить контакт</strong>
+    <p id="contact-info"></p>
+    <p id="contact-guide"></p>
+    <button type="button" id="share-card" hidden>Выбрать приложение</button>
+    <button type="button" id="copy-number">Скопировать номер</button>
+    <button type="button" id="export-card">Скачать контакт (.vcf)</button>
+    <button type="button" id="dismiss-card">Закрыть</button>
+  </dialog>
   <script>
     // НАСТРОЙКИ ПРОФИЛЯ — замените данные и ссылки своими.
     const profile = {
@@ -442,7 +458,7 @@
 
     const saveLink = document.getElementById("save-contact");
     const isAndroid = /Android/i.test(navigator.userAgent);
-    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
+    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isFirefox = /Firefox|FxiOS/i.test(navigator.userAgent);
 
     const esc = value => String(value)
@@ -486,10 +502,6 @@
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
-    function openIosCard() {
-      clickLink("data:text/vcard;charset=utf-8," + encodeURIComponent(vCardText()), "ONETAP.vcf");
-    }
-
     const linkLabel = { instagram: "Instagram", whatsapp: "WhatsApp", telegram: "Telegram", "2gis": "2ГИС" };
 
     function androidIntent() {
@@ -498,9 +510,9 @@
         .map(([service, url]) => (linkLabel[service] || service) + ": " + url)
         .join("\n");
       const fallback = new URL(location.href);
-      fallback.searchParams.set("contact", "vcf");
+      fallback.searchParams.set("contact", "help");
       const parts = [
-        "intent://contacts/#Intent",
+        "intent:#Intent",
         "action=android.intent.action.INSERT",
         "type=vnd.android.cursor.dir/contact",
         "S.name=" + encodeURIComponent(profile.name),
@@ -514,8 +526,7 @@
 
     function canShareFile() {
       try {
-        return isIOS &&
-          typeof navigator.share === "function" &&
+        return typeof navigator.share === "function" &&
           typeof navigator.canShare === "function" &&
           navigator.canShare({ files: [vCardFile()] });
       } catch (error) {
@@ -523,55 +534,51 @@
       }
     }
 
-    function saveContact(event) {
-      if (event) event.preventDefault();
-      if (isAndroid) {
-        if (isFirefox) {
-          downloadCard();
-          return;
-        }
-        let opened = false;
-        const onOpen = () => { opened = true; };
-        document.addEventListener("visibilitychange", onOpen);
-        window.addEventListener("pagehide", onOpen);
-        clickLink(androidIntent());
-        setTimeout(() => {
-          document.removeEventListener("visibilitychange", onOpen);
-          window.removeEventListener("pagehide", onOpen);
-          if (!opened && !document.hidden) downloadCard();
-        }, 1500);
-        return;
-      }
-      if (isIOS) {
-        if (canShareFile()) {
-          navigator.share({ files: [vCardFile()], title: profile.name })
-            .catch(error => {
-              if (error && error.name === "AbortError") return;
-              openIosCard();
-            });
-        } else {
-          openIosCard();
-        }
+    const options = document.getElementById("contact-options");
+    const guide = document.getElementById("contact-guide");
+    const share = document.getElementById("share-card");
+    const copy = document.getElementById("copy-number");
+    document.getElementById("contact-info").textContent = profile.name + " · " + cleanPhone;
+    share.hidden = !canShareFile();
+    guide.textContent = isIOS
+      ? "В меню «Поделиться» выберите «Контакты» или «Добавить в контакты», если такой пункт доступен."
+      : "Если «Контакты» не открылись, выберите их в меню приложений или скопируйте номер и добавьте его вручную.";
+    if (share.hidden) guide.textContent = "Скопируйте номер и добавьте его в «Контакты» или откройте файл .vcf для импорта.";
+    function showOptions() {
+      if (!options.open) options.showModal();
+    }
+    async function shareContact() {
+      try {
+        await navigator.share({files:[vCardFile()], title:profile.name});
+      } catch (error) {
+        if (error.name !== "AbortError") guide.textContent = "Не удалось открыть меню. Скопируйте номер или импортируйте контакт из .vcf.";
       }
     }
-
-    if (saveLink) {
-      if (!isAndroid && !isIOS) {
-        saveLink.setAttribute("href", "data:text/vcard;charset=utf-8," + encodeURIComponent(vCardText()));
-        saveLink.download = "ONETAP.vcf";
-      } else {
-        saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
-        if (isAndroid && !isFirefox) saveLink.href = androidIntent();
-        saveLink.addEventListener("click", saveContact);
-        if (new URLSearchParams(location.search).get("contact") === "vcf") {
-          downloadCard();
-          try {
-            const u = new URL(location.href);
-            u.searchParams.delete("contact");
-            history.replaceState(null, "", u.href);
-          } catch (error) {}
-        }
+    share.onclick = shareContact;
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(cleanPhone);
+        copy.textContent = "Номер скопирован";
+      } catch {
+        guide.textContent = "Выделите и скопируйте номер вручную: " + cleanPhone;
+        guide.style.userSelect = "text";
       }
+    };
+    document.getElementById("export-card").onclick = downloadCard;
+    document.getElementById("dismiss-card").onclick = () => options.close();
+    saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
+    const tryIntent = isAndroid && !isFirefox;
+    saveLink.href = tryIntent ? androidIntent() : "#contact-options";
+    saveLink.addEventListener("click", event => {
+      if (!tryIntent) event.preventDefault();
+      showOptions();
+      if ((isIOS || (isAndroid && isFirefox)) && !share.hidden) shareContact();
+    });
+    const current = new URL(location.href);
+    if (["help","vcf"].includes(current.searchParams.get("contact"))) {
+      showOptions();
+      current.searchParams.delete("contact");
+      try { history.replaceState(null, "", current.href); } catch {}
     }
   </script>
 </body>
