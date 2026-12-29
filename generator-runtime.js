@@ -109,6 +109,18 @@ function makePage(profile) {
   return "<!doctype html>\n" + doc.documentElement.outerHTML;
 }
 
+let editorScroll = 0;
+function switchMode(preview) {
+  if (document.body.classList.contains("previewing") === preview) return;
+  if (preview) editorScroll = window.scrollY;
+  document.body.classList.toggle("previewing", preview);
+  el("edit-tab").setAttribute("aria-pressed", String(!preview));
+  el("view-tab").setAttribute("aria-pressed", String(preview));
+  window.scrollTo(0, preview ? 0 : editorScroll);
+}
+el("edit-tab").onclick = () => switchMode(false);
+el("view-tab").onclick = () => switchMode(true);
+
 function update() {
   try {
     el("avatar").src = portraitDataUrl;
@@ -119,8 +131,9 @@ function update() {
   }
 }
 
-el("form").addEventListener("input", event => { if (event.target.type !== "range") update(); });
-el("form").addEventListener("reset", () => {
+el("form").addEventListener("input", event => { if (!["range","file"].includes(event.target.type)) update(); });
+el("form").addEventListener("reset", event => {
+  if (!window.confirm("Очистить все поля, фото и QR-код?")) { event.preventDefault(); return; }
   clearPhoto();
   photoLoading = false;
   clearQr();
@@ -135,7 +148,8 @@ function clearPhoto() {
   portraitDataUrl = DEFAULT_PHOTO;
   photoLoading = false;
   el("photo").value = "";
-  el("crop").hidden = true;
+  el("crop").hidden = el("remove").hidden = true;
+  el("photo-label").textContent = "Добавить фото";
 }
 function cropPhoto() {
   if (!sourcePhoto) return;
@@ -170,7 +184,8 @@ el("photo").addEventListener("change", async () => {
     sourcePhoto = img;
     el("zoom").value = 1;
     el("x").value = el("y").value = 50;
-    el("crop").hidden = false;
+    el("crop").hidden = el("remove").hidden = false;
+    el("photo-label").textContent = "Заменить фото";
     cropPhoto();
     update();
   } catch {
@@ -220,7 +235,8 @@ function clearQr() {
   ++qrToken;
   paymentUrl = qrDataUrl = el("qr").value = "";
   qrLoading = false;
-  el("clear-qr").hidden = true;
+  el("clear-qr").disabled = true;
+  el("qr-label").textContent = "Добавить QR-код";
   el("qr-status").textContent = qrHint;
 }
 el("clear-qr").onclick = () => { clearQr(); update(); };
@@ -229,8 +245,9 @@ el("qr").addEventListener("change", async () => {
   const token = ++qrToken;
   paymentUrl = qrDataUrl = "";
   update();
-  if (!file) { clearQr(); return; }
-  el("clear-qr").hidden = false;
+  if (!file) { clearQr(); update(); return; }
+  el("clear-qr").disabled = false;
+  el("qr-label").textContent = "Заменить QR-код";
   qrLoading = true;
   el("qr-status").textContent = "Распознаём QR-код…";
   const src = URL.createObjectURL(file);

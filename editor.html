@@ -1,45 +1,104 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ONETAP — Конструктор визиток</title>
 <style>
-*{box-sizing:border-box}html{color-scheme:dark;scroll-padding:20px}body{margin:0;background:#0c0c0d;color:#f6f6f6;font:15px/1.45 system-ui,sans-serif}
-header,main{max-width:1120px;margin:auto;padding:0 32px}header,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{height:76px;border-bottom:1px solid #292929}header svg{width:132px}a{color:inherit;text-decoration:none}header a,button{background:#1b1b1d;border:1px solid #363638;color:inherit;font:500 14px system-ui;border-radius:12px;padding:12px 17px;cursor:pointer}
-main{display:grid;grid-template-columns:minmax(0,520px) minmax(340px,1fr);gap:7%;padding-block:38px 60px}
-h1,h2,p{margin:0}h1{font-size:clamp(30px,3vw,40px);letter-spacing:-.045em;font-weight:550}p,small{color:#aaa;font-size:14px}h2{font-size:18px;letter-spacing:-.02em;font-weight:550}
-section{padding:23px 0;border-bottom:1px solid #292929}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-label{display:grid;gap:7px;font-size:13px;color:#ccc;min-width:0}input{min-width:0;width:100%;border-radius:11px;background:#161618;border:1px solid #323234;font:15px system-ui;padding:12px;color:white;accent-color:white}
-input::placeholder{color:#888}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #ddd;outline-offset:2px}
-input[type=file]{padding:6px;font-size:13px;color:#aaa}input::file-selector-button{background:#303032;color:white;border:none;border-radius:7px;padding:9px 12px;margin-right:10px;cursor:pointer}
-.photo{display:flex;align-items:center;gap:17px;margin-bottom:17px}.photo label{flex:1}.photo img{border-radius:50%;width:70px;height:70px;object-fit:cover;border:1px solid #333}
-#crop{margin-bottom:16px}input[type=range]{padding:0}.line{margin-bottom:14px}.actions{margin-top:22px}.primary{flex:1;background:white;color:#101010;font-weight:650}button:hover,header a:hover{border-color:#888}.primary:hover{background:#ddd}
-aside{position:sticky;top:18px;align-self:start;min-width:0;background:#141415;border:1px solid #272728;border-radius:26px;padding:20px 20px 26px}
-aside .line{padding:0 5px 4px}aside small{font-size:12px}aside small:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#eee;margin-right:7px}
-iframe{display:block;margin:auto;width:100%;max-width:364px;height:clamp(480px,calc(100dvh - 145px),750px);background:#080808;border:6px solid #262628;outline:1px solid #414143;border-radius:40px;box-shadow:0 18px 30px #0005}
-#status{margin-top:12px;color:white}#same{font-size:12px;padding:7px 11px}details{margin-top:16px}summary{cursor:pointer;color:#ccc;font-size:14px}details label{margin-top:10px}#back{display:none}
-@media(max-width:800px){main{display:block;max-width:570px;padding:22px 18px}header{padding:0 18px;height:66px}aside{position:static;margin-top:26px;padding:16px 10px}#back{display:block;text-align:center;padding:16px 0 0}iframe{height:690px}input{font-size:16px}.grid{gap:12px}header svg{width:106px}}
-@media(max-width:480px){.grid{grid-template-columns:1fr}.actions{gap:8px}button{padding:12px}.photo{gap:12px}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--line:#2b2b2d;--dim:#aaaab0}
+body{margin:0;background:#0b0b0c;color:#f5f5f6;font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding-inline:30px}
+header,.row,.tools,.actions,nav{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{height:72px;border-bottom:1px solid var(--line)}
+header svg{width:130px}
+main{display:grid;grid-template-columns:minmax(0,540px) minmax(340px,1fr);gap:7%;padding-block:32px 60px}
+form,aside,label,section{min-width:0}
+h1,h2,p{margin:0}
+h1{font-size:32px;letter-spacing:-.04em;font-weight:580}
+h2{font-size:18px;letter-spacing:-.025em;font-weight:550}
+small,p{font-size:13px;color:var(--dim)}
+section{padding:20px 0;border-bottom:1px solid var(--line)}
+section>.row{margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:6px;font-size:13px;color:#ceced1}
+input,select,button,.upload{font:inherit;color:inherit;background:#171719;border:1px solid #323235;border-radius:11px;min-height:46px;padding:0 13px;min-width:0}
+input,select{width:100%;color:white;font-size:15px}
+input::placeholder{color:#828287}
+button,.upload{font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:hover,.upload:hover{border-color:#888}
+:focus-visible,.upload:focus-within{outline:2px solid white;outline-offset:2px}
+.upload{position:relative;overflow:hidden;color:#f6f6f7}
+.upload input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.upload svg,.primary svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#avatar{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#000;margin-right:5px}
+.tools{margin-bottom:14px}
+.quiet,#same{background:transparent;border:0;color:var(--dim);padding:0 6px}
+.quiet:enabled:hover,#same:hover{color:white}
+#same{font-size:13px;min-height:36px}
+#crop{padding:14px 0 18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+input[type=range]{min-height:30px;padding:0;accent-color:white}
+#qr-status{max-width:48ch;overflow-wrap:anywhere}
+#payment .tools{margin:0 0 9px}
+.actions{margin:20px 0 10px}
+.primary{flex:1;background:#f3f3f4;color:#101011;min-height:50px;font-weight:630}
+#status:not(:empty){margin-bottom:10px;color:white}
+aside{align-self:start;position:sticky;top:20px;border-radius:26px;background:#141416;border:1px solid #242426;padding:20px 24px 28px}
+aside .row{margin-bottom:20px}
+iframe{display:block;margin:auto;width:100%;max-width:365px;height:clamp(455px,calc(100dvh - 155px),760px);border:6px solid #29292c;border-radius:40px;outline:1px solid #464649;background:#080808;box-shadow:0 14px 24px #0005}
+nav{display:none}
+@media(max-width:820px){
+header{position:sticky;top:0;z-index:3;height:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#0b0b0c}
+header svg{width:clamp(70px,25vw,115px)}
+header small,aside .row,aside,body.previewing form{display:none}
+nav{display:flex;background:#1a1a1c;padding:3px;gap:0;border-radius:13px}
+nav button{min-height:42px;background:transparent;border:0;font-size:13px;color:#bbb;padding:0 12px}
+nav button[aria-pressed=true]{background:#f1f1f2;color:#111}
+main{display:block;max-width:600px;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
+h1{font-size:27px}
+body.previewing aside{display:block;position:static;background:none;border:none;padding:0}
+body.previewing main{padding:0;max-width:none}
+iframe{height:calc(100dvh - 69px - env(safe-area-inset-top));max-width:none;border:0;border-radius:0;outline:0;box-shadow:none}
+input,select{font-size:16px;scroll-margin-top:95px}
+section{padding:17px 0}
+.actions{position:sticky;bottom:0;background:#0b0b0c;padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:4px 0;z-index:2}
+#same{min-height:44px}
+}
+@media(max-width:540px){
+.grid{grid-template-columns:1fr;gap:12px}
+#crop{grid-template-columns:1fr;gap:6px}
+#avatar{width:50px;height:50px}
+.tools{gap:7px}
+main{padding-inline:16px}
+button,.upload{padding-inline:11px}
+#same{font-size:12px}
+}
+@media(max-width:350px){nav button{padding-inline:8px}header{padding-inline:10px}.tools{flex-wrap:wrap}}
 </style></head><body>
-<header><!--logo--><a href="#view">Предпросмотр ↓</a></header>
+<header><div aria-label="ONETAP"><!--logo--></div><small>Конструктор визиток</small>
+<nav aria-label="Режим просмотра"><button id="edit-tab" aria-controls="form" aria-pressed="true">Редактор</button><button id="view-tab" aria-controls="view" aria-pressed="false">Визитка</button></nav></header>
 <main><form id="form">
-<h1>Новая визитка</h1><p>Заполните имя и телефон. Остальные поля по желанию.</p>
-<section>
-<div class="photo"><img id="avatar" alt=""><label>Фото профиля<input id="photo" type="file" accept="image/*"></label></div>
-<div id="crop" hidden><div class="grid"><label>Масштаб<input type="range" min="1" max="3" step=".05" value="1" id="zoom"></label><label>По горизонтали<input type="range" id="x" value="50"></label><label>По вертикали<input type="range" id="y" value="50"></label><button id="remove" type="button">Убрать фото</button></div></div>
-<div class="grid"><label>Имя и фамилия *<input id="name" required placeholder="Имя Фамилия" maxlength="80"></label><label>Должность или компания<input id="role" placeholder="Дизайнер" maxlength="70"></label></div>
+<h1>Новая визитка</h1><p>Обязательны только имя и телефон.</p>
+<section aria-label="Профиль">
+<div class="tools"><img id="avatar" alt=""><label class="upload"><span id="photo-label">Добавить фото</span><input id="photo" type="file" accept="image/*"></label><button class="quiet" id="remove" type="button" hidden>Убрать</button></div>
+<div id="crop" class="grid" hidden><label>Масштаб<input type="range" min="1" max="3" step=".05" value="1" id="zoom"></label><label>По горизонтали<input type="range" id="x" value="50"></label><label>По вертикали<input type="range" id="y" value="50"></label></div>
+<div class="grid"><label>Имя и фамилия *<input id="name" required placeholder="Имя Фамилия" maxlength="80" autocomplete="name"></label><label>Должность или компания<input id="role" placeholder="Дизайнер" maxlength="70"></label></div>
 </section>
-<section><div class="line"><h2>Контакты</h2><button id="same" type="button">Телефон → WhatsApp</button></div>
+<section><div class="row"><h2>Контакты</h2><button id="same" type="button" title="Подставить номер телефона в WhatsApp">Телефон → WhatsApp</button></div>
 <div class="grid">
-<label>Телефон *<input id="phone" required type="tel" placeholder="+996 …"></label>
+<label>Телефон *<input id="phone" required type="tel" placeholder="+996 …" autocomplete="tel"></label>
 <label>WhatsApp<input id="wa" type="tel" placeholder="+996 …"></label>
-<label>Instagram<input id="ig" placeholder="@имя или ссылка" autocapitalize="off"></label>
-<label>Telegram<input id="tg" placeholder="@имя или ссылка" autocapitalize="off"></label>
+<label>Instagram<input id="ig" placeholder="@имя или ссылка" autocapitalize="off" spellcheck="false"></label>
+<label>Telegram<input id="tg" placeholder="@имя или ссылка" autocapitalize="off" spellcheck="false"></label>
 <label>2ГИС<input id="gis" type="url" placeholder="https://2gis.kg/…"></label>
-<label>Порядок кнопок<select id="order" style="font:inherit;color:white;background:#161618;border:1px solid #323234;border-radius:11px;padding:12px;width:100%"><option value="instagram">Сначала Instagram</option><option value="whatsapp">Сначала WhatsApp</option><option value="telegram">Сначала Telegram</option><option value="2gis">Сначала 2ГИС</option></select></label>
-</div><details><summary>Добавить банковский QR-код</summary><label>Изображение QR-кода<input type="file" id="qr" accept="image/*"></label><p id="qr-status" role="status">Загрузите скриншот ELQR из MBANK. Код распознаётся на устройстве.</p><button id="clear-qr" type="button" hidden>Убрать QR-код</button></details>
-</section>
-<div class="actions"><button class="primary" type="submit">Скачать index.html ↓</button><button type="reset">Очистить</button></div>
-<p role="status" id="status"></p><small>Визитка в одном файле. При импорте контакта сервис ONETAP обрабатывает имя, телефон и ссылки.</small>
+<label>Первая кнопка<select id="order"><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="2gis">2ГИС</option></select></label>
+</div></section>
+<section id="payment"><div class="row"><h2>Оплата</h2><small>ELQR</small></div>
+<div class="tools"><label class="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M14 21h3M21 21h-1"/></svg><span id="qr-label">Добавить QR-код</span><input type="file" id="qr" accept="image/*"></label>
+<button id="clear-qr" type="button" disabled aria-label="Убрать QR-код">Убрать</button></div>
+<p id="qr-status" role="status">Выберите скриншот банковского QR-кода из галереи.</p></section>
+<div class="actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать визитку</button><button class="quiet" type="reset">Очистить</button></div>
+<p role="status" id="status"></p><small>Визитка сохранится в одном файле index.html. При импорте контакта ONETAP обрабатывает имя, телефон и ссылки.</small>
 </form>
-<aside id="view"><div class="line"><h2>Предпросмотр</h2><small>В реальном времени</small></div><iframe id="preview" title="Визитка ONETAP"></iframe><a href="#form" id="back">↑ К редактированию</a></aside>
+<aside id="view"><div class="row"><h2>Предпросмотр</h2><small>Обновляется сразу</small></div><iframe id="preview" title="Визитка ONETAP"></iframe></aside>
 </main>
