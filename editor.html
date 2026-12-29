@@ -94,13 +94,15 @@ dialog::backdrop{background:#000b}dialog input{margin:14px 0;background:#0b0b0b}
 #dashboard{margin:0 0 14px}#dashboard h1{font-size:clamp(21px,5vw,30px)}
 #login-error,#library-error{color:#ffb8a7;margin-block:8px}
 #status{overflow-wrap:anywhere}
+#photo-status:not(:empty){margin:0 0 14px;color:#eee}
 </style></head><body>
 <header><div aria-label="ONETAP"><!--logo--></div><small>Конструктор визиток</small>
 <nav aria-label="Режим просмотра"><button id="edit-tab" aria-controls="form" aria-pressed="true">Редактор</button><button id="view-tab" aria-controls="view" aria-pressed="false">Визитка</button></nav></header>
 <main><form id="form">
 <div class="row" id="dashboard"><h1 id="heading">Новая визитка</h1><button id="library" type="button">Мои визитки</button></div><p>Обязательны только имя и телефон.</p>
 <section aria-label="Профиль">
-<div class="tools"><img id="avatar" alt=""><label class="upload"><span id="photo-label">Добавить фото</span><input id="photo" type="file" accept="image/*"></label><button class="quiet" id="remove" type="button" hidden>Убрать</button></div>
+<div class="tools"><label for="photo" style="cursor:pointer"><img id="avatar" alt="Выбрать фото"></label><label class="upload"><span id="photo-label">Добавить фото</span><input id="photo" type="file" accept="image/*" aria-describedby="photo-status"></label><button class="quiet" id="remove" type="button" hidden>Убрать</button></div>
+<p role="status" id="photo-status"></p>
 <div id="crop" class="grid" hidden><label>Масштаб<input type="range" min="1" max="3" step=".05" value="1" id="zoom"></label><label>По горизонтали<input type="range" id="x" value="50"></label><label>По вертикали<input type="range" id="y" value="50"></label></div>
 <div class="grid"><label>Имя и фамилия *<input id="name" required placeholder="Имя Фамилия" maxlength="80" autocomplete="name"></label><label>Должность или компания<input id="role" placeholder="Дизайнер" maxlength="70"></label></div>
 </section>

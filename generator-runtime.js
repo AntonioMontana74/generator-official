@@ -97,6 +97,7 @@ let sourcePhoto = null;
 let photoToken = 0;
 function clearPhoto() {
   ++photoToken;
+  el("photo-status").textContent="";
   sourcePhoto = null;
   portraitDataUrl = DEFAULT_PHOTO;
   photoLoading = false;
@@ -114,7 +115,9 @@ function cropPhoto() {
   ctx.fillStyle = "#080808";
   ctx.fillRect(0,0,size,size);
   ctx.drawImage(sourcePhoto, (width-side)*el("x").value/100, (height-side)*el("y").value/100, side,side,0,0,size,size);
-  portraitDataUrl = canvas.toDataURL("image/jpeg", .92);
+  const jpeg = canvas.toDataURL("image/jpeg", .92);
+  if (!jpeg.startsWith("data:image/jpeg;base64,")) throw Error("canvas");
+  portraitDataUrl = jpeg;
   el("avatar").src = portraitDataUrl;
 }
 for (const key of ["x","y","zoom"]) {
@@ -123,31 +126,93 @@ for (const key of ["x","y","zoom"]) {
 }
 el("remove").onclick = () => { clearPhoto(); update(); };
 el("same").onclick = () => { el("wa").value = el("phone").value; update(); };
-el("photo").addEventListener("change", async () => {
-  const file = el("photo").files[0];
-  if (!file) { clearPhoto(); update(); return; }
-  const token = ++photoToken;
-  photoLoading = true;
-  const url = URL.createObjectURL(file);
+function imageFromFile(file) {
+  return new Promise((resolve,reject) => {
+    const reader=new FileReader();
+    reader.onerror=reader.onabort=()=>reject(Error("read"));
+    reader.onload=()=>{
+      const image=new Image();
+      image.onload=()=>resolve(image);
+      image.onerror=()=>reject(Error("format"));
+      image.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+let heicLoader;
+async function convertHeic(file) {
+  if (!window.HeicTo) {
+    if (!heicLoader) heicLoader=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js";
+      script.integrity="sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC";
+      script.crossOrigin="anonymous";
+      script.referrerPolicy="no-referrer";
+      script.onload=resolve;
+      script.onerror=()=>{heicLoader=null;reject(Error("heic"));};
+      document.head.append(script);
+    });
+    await heicLoader;
+  }
+  return window.HeicTo({blob:file,type:"image/jpeg",quality:.94});
+}
+
+async function preparePhoto(file,token) {
+  let image;
+  if (typeof createImageBitmap==="function") {
+    try { image=await createImageBitmap(file); } catch {}
+  }
+  if (!image) {
+    try { image=await imageFromFile(file); }
+    catch(error) {
+      if (!/hei[cf]/i.test(file.type+" "+file.name) || token!==photoToken) throw error;
+      el("photo-status").textContent="Преобразуем HEIC на устройстве…";
+      image=await imageFromFile(await convertHeic(file));
+    }
+  }
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    if (token !== photoToken) return;
-    sourcePhoto = img;
-    el("zoom").value = 1;
-    el("x").value = el("y").value = 50;
-    el("crop").hidden = el("remove").hidden = false;
-    el("photo-label").textContent = "Заменить фото";
+    if(token!==photoToken)return;
+    const w=image.naturalWidth||image.width, h=image.naturalHeight||image.height;
+    if(!w||!h)throw Error("format");
+    const factor=Math.min(1,1800/Math.max(w,h));
+    const reduced=document.createElement("canvas");
+    reduced.width=Math.max(1,Math.round(w*factor));
+    reduced.height=Math.max(1,Math.round(h*factor));
+    const ctx=reduced.getContext("2d");
+    ctx.drawImage(image,0,0,reduced.width,reduced.height);
+    return reduced;
+  } finally { image.close?.(); }
+}
+
+el("photo").addEventListener("change", async event => {
+  const file=event.target.files[0];
+  if (!file) return;
+  event.target.value="";
+  const token=++photoToken;
+  const status=el("photo-status");
+  photoLoading=true;
+  status.textContent="Обрабатываем фото…";
+  const old=sourcePhoto;
+  try {
+    const image=await preparePhoto(file,token);
+    if (token!==photoToken) return;
+    sourcePhoto=image;
+    el("zoom").value=1;
+    el("x").value=el("y").value=50;
     cropPhoto();
+    el("crop").hidden=el("remove").hidden=false;
+    el("photo-label").textContent="Заменить фото";
+    status.textContent="";
     update();
-  } catch {
-    if (token !== photoToken) return;
-    clearPhoto(); update();
-    el("status").textContent = "Не удалось открыть фото.";
+  } catch (error) {
+    if (token!==photoToken) return;
+    sourcePhoto=old;
+    status.textContent=error.message==="read" ?
+      "Не удалось прочитать фото. Сохраните снимок на телефон и выберите его снова." :
+      "Не удалось открыть фото. Выберите JPEG, PNG или скриншот снимка.";
   } finally {
-    URL.revokeObjectURL(url);
-    if (token === photoToken) photoLoading = false;
+    if (token===photoToken) photoLoading=false;
   }
 });
 
