@@ -57,7 +57,7 @@ module.exports=async(req,res)=>{
       const item=await read(file(id));
       if(!item) return res.status(404).send("Визитка не найдена");
       const {DOMParser}=await import("linkedom");
-      const html=render(item.value,{...assets,DOMParser});
+      const html=render(item.value,{...assets,DOMParser}).replace("</head>", '<link rel="manifest" href="/api/manifest?id='+id+'"></head>');
       if(req.method==="GET" && !/bot|preview|crawler|spider/i.test(req.headers["user-agent"]||"")) {
         try { await count(id); } catch { /* Counters are best effort. */ }
       }
