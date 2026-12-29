@@ -1,5 +1,5 @@
 const { get, put, list, del } = require("@vercel/blob");
-const { randomBytes, createHash, timingSafeEqual } = require("node:crypto");
+const { randomBytes, timingSafeEqual } = require("node:crypto");
 const fs = require("node:fs");
 
 const render = require("../render");
@@ -18,12 +18,35 @@ async function read(path) {
   if(!blob) return null;
   return {value:await new Response(blob.stream).json(),etag:blob.blob.etag.replace(/^W\//,"")};
 }
+const {createHmac,scrypt} = require("node:crypto");
+const derive = require("node:util").promisify(scrypt);
+const [salt,digest,secret]=(process.env.ONETAP_ADMIN_HASH||"").split(":");
+const sign = value => createHmac("sha256",secret).update(value).digest("hex");
 function authorized(req) {
-  const hash=process.env.ONETAP_ADMIN_HASH;
-  const key=req.headers.authorization?.match(/^Bearer ([a-f0-9]{40})$/)?.[1];
-  return !!key && /^[a-f0-9]{64}$/.test(hash||"") &&
-    timingSafeEqual(createHash("sha256").update(key).digest(),Buffer.from(hash,"hex"));
+  const m=(req.headers.cookie||"").match(/(?:^|;\s*)__Host-onetap=(\d{13}\.[a-f0-9]{32})\.([a-f0-9]{64})(?:;|$)/);
+  return secret && m && Number(m[1].slice(0,13))>Date.now() &&
+    timingSafeEqual(Buffer.from(sign(m[1]),"hex"),Buffer.from(m[2],"hex"));
 }
+const cookie = (value,age) => "__Host-onetap="+value+"; Max-Age="+age+"; HttpOnly; Secure; SameSite=Strict; Path=/";
+async function login(req,res) {
+  const pin=req.body.pin;
+  if(!secret || !/^[a-f0-9]{64}$/.test(digest))return res.status(503).end();
+  if(typeof pin!=="string" || !/^[0-9]{8}$/.test(pin))return res.status(401).json({error:"Введите 8 цифр."});
+  const ip=(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||"local").split(",")[0].trim();
+  const path="login/"+sign("ip:"+ip).slice(0,32)+".json";
+  const previous=await read(path);
+  const now=Date.now();
+  const attempt=previous?.value.until>now?previous.value:{count:0,until:now+300000};
+  if(attempt.count>=5)return res.status(429).json({error:"Слишком много попыток. Подождите 5 минут."});
+  const next=await put(path,JSON.stringify({...attempt,count:attempt.count+1}),{...opts,...(previous?{allowOverwrite:true,ifMatch:previous.etag}:{})});
+  const check=await derive(pin,salt,32,{N:32768,maxmem:67108864});
+  if(!timingSafeEqual(check,Buffer.from(digest,"hex")))return res.status(401).json({error:"Неверный PIN-код."});
+  await del(path,{ifMatch:next.etag});
+  const value=(Date.now()+43200000)+"."+randomBytes(16).toString("hex");
+  res.setHeader("Set-Cookie",cookie(value+"."+sign(value),43200));
+  return res.json({ok:true});
+}
+
 function validate(data) {
   const {profile:p,portraitDataUrl:photo,qrDataUrl:qr,paymentUrl:pay,order}=data;
   if(typeof p?.name!=="string" || !p.name.trim() || p.name.length>80 || /[<>]/.test(p.name) ||
@@ -65,9 +88,11 @@ module.exports=async(req,res)=>{
       return res.end(html);
     }
     if(req.method!=="POST")return res.status(405).end();
-    if(!authorized(req))return res.status(401).json({error:"Проверьте ключ доступа."});
+    if(req.headers["x-onetap"]!=="editor" || !req.headers["content-type"]?.startsWith("application/json"))return res.status(401).end();
     const {action,data,version,cursor}=req.body||{};
-    if(action==="login")return res.json({ok:true});
+    if(action==="login")return await login(req,res);
+    if(action==="logout"){res.setHeader("Set-Cookie",cookie("",0));return res.json({ok:true});}
+    if(!authorized(req))return res.status(401).json({error:"Войдите снова с PIN-кодом."});
     if(action==="list"){
       const page=await list({prefix:"cards/",limit:12,cursor});
       const items=await Promise.all(page.blobs.map(async b=>{

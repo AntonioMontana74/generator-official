@@ -1,18 +1,24 @@
 const baseUrl = "https://generator-official.vercel.app";
 const online = location.origin === baseUrl;
 let currentId = "", version = "", busy = false, pending = null, dirty = false;
-let key = "";
-try { if(online) key = sessionStorage.getItem("onetapKey") || ""; } catch {}
-function remember(value) {
-  key = value;
-  el("logout").hidden = !key;
-  try { if(key) sessionStorage.setItem("onetapKey",key); else sessionStorage.removeItem("onetapKey"); } catch {}
+let signedIn=false;
+try {
+  sessionStorage.removeItem("onetapKey");
+  signedIn=online && Number(sessionStorage.getItem("onetapSession"))>Date.now();
+} catch {}
+function remember(active) {
+  signedIn=!!active;
+  el("logout").hidden=!signedIn;
+  try {
+    if(signedIn) sessionStorage.setItem("onetapSession",String(Date.now()+43140000));
+    else sessionStorage.removeItem("onetapSession");
+  } catch {}
 }
-remember(key);
+el("logout").hidden=!signedIn;
 const urlFor = id => baseUrl + "/c/" + id;
 async function request(action, id, extra={}) {
   const response = await fetch("/api/cards" + (id ? "?id="+encodeURIComponent(id) : ""), {
-    method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
+    method:"POST", headers:{"Content-Type":"application/json","X-OneTap":"editor"},
     body:JSON.stringify({action,...extra})
   });
   const body = await response.json().catch(()=>({}));
@@ -28,7 +34,7 @@ function run(task) {
     window.open(baseUrl,"_blank","noopener");
     return;
   }
-  if(key) return task();
+  if(signedIn) return task();
   pending=task;
   el("login-error").textContent="";
   el("login").showModal();
@@ -40,16 +46,17 @@ el("credentials").onsubmit=async event=>{
   const submit=event.submitter;
   if(submit) submit.disabled=true;
   try {
-    key=el("secret").value.trim();
-    await request("login");
+    const pin=el("secret").value.trim();
+    el("secret").value="";
+    await request("login",null,{pin});
     if(!el("login").open){ remember(""); return; }
-    remember(key);
+    remember(true);
     el("login").close();
     pending();
   }catch(e){ remember(""); el("login-error").textContent=e.message; }
   finally{if(submit)submit.disabled=false;}
 };
-el("logout").onclick=()=>{remember("");location.reload();};
+el("logout").onclick=async()=>{try{await request("logout");remember(false);location.reload();}catch(e){el("status").textContent=e.message;}};
 function mode(id="",etag=""){
   currentId=id;version=etag;
   el("heading").textContent=id?"Редактирование":"Новая визитка";

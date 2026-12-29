@@ -128,8 +128,8 @@ dialog::backdrop{background:#000b}dialog input{margin:14px 0;background:#0b0b0b}
 </form>
 <aside id="view"><div class="row"><h2>Предпросмотр</h2><small>Обновляется сразу</small></div><iframe id="preview" title="Визитка ONETAP"></iframe></aside>
 </main>
-<dialog id="login"><form id="credentials"><h2>Вход владельца</h2><p>Для публикации и управления нужен ваш ключ ONETAP.</p>
-<label>Ключ доступа<input required id="secret" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>
+<dialog id="login"><form id="credentials"><h2>Вход владельца</h2><p>Введите 8 цифр для управления визитками.</p>
+<label>PIN-код<input required id="secret" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" minlength="8" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>
 <p id="login-error" role="alert"></p><div class="row"><button class="primary">Войти</button><button type="button" id="cancel-login">Отмена</button></div></form></dialog>
 <dialog id="collection"><div class="row"><h2>Мои визитки</h2><button id="close-library">Закрыть</button></div>
 <p>Открытия считаются приблизительно, включая повторные.</p>
