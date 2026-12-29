@@ -36,7 +36,7 @@ iframe{display:block;margin:auto;width:100%;max-width:364px;height:clamp(480px,c
 <label>Telegram<input id="tg" placeholder="@имя или ссылка" autocapitalize="off"></label>
 <label>2ГИС<input id="gis" type="url" placeholder="https://2gis.kg/…"></label>
 <label>Порядок кнопок<select id="order" style="font:inherit;color:white;background:#161618;border:1px solid #323234;border-radius:11px;padding:12px;width:100%"><option value="instagram">Сначала Instagram</option><option value="whatsapp">Сначала WhatsApp</option><option value="telegram">Сначала Telegram</option><option value="2gis">Сначала 2ГИС</option></select></label>
-</div><details><summary>Добавить банковский QR-код</summary><label>Изображение QR-кода<input type="file" id="qr" accept="image/*"></label></details>
+</div><details><summary>Добавить банковский QR-код</summary><label>Изображение QR-кода<input type="file" id="qr" accept="image/*"></label><p id="qr-status" role="status">Загрузите скриншот ELQR из MBANK. Код распознаётся на устройстве.</p><button id="clear-qr" type="button" hidden>Убрать QR-код</button></details>
 </section>
 <div class="actions"><button class="primary" type="submit">Скачать index.html ↓</button><button type="reset">Очистить</button></div>
 <p role="status" id="status"></p><small>Визитка в одном файле. При импорте контакта сервис ONETAP обрабатывает имя, телефон и ссылки.</small>

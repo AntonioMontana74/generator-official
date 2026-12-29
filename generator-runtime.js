@@ -2,6 +2,7 @@
 let portraitDataUrl = DEFAULT_PHOTO;
 let photoLoading = false;
 let qrDataUrl = "";
+let paymentUrl = "";
 let qrLoading = false;
 let qrToken = 0;
 const digits = value => value.replace(/\D/g, "");
@@ -78,6 +79,11 @@ function makePage(profile) {
     get("name").after(role);
   }
   get("name").style.overflowWrap = "anywhere";
+  const pay = get("pay-elqr");
+  if (paymentUrl) {
+    pay.href = paymentUrl;
+    pay.hidden = false;
+  } else pay.remove();
   const qrNode = get("bank-qr");
   const qrOverlay = get("qr-overlay");
   if (qrDataUrl && qrNode && qrOverlay) {
@@ -117,9 +123,7 @@ el("form").addEventListener("input", event => { if (event.target.type !== "range
 el("form").addEventListener("reset", () => {
   clearPhoto();
   photoLoading = false;
-  qrDataUrl = "";
-  qrLoading = false;
-  ++qrToken;
+  clearQr();
   setTimeout(update, 0);
 });
 
@@ -179,52 +183,75 @@ el("photo").addEventListener("change", async () => {
   }
 });
 
-function readQrImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(Error("Не удалось прочитать QR-код."));
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => reject(Error("Не удалось открыть QR-код."));
-      image.onload = () => {
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/png"));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
+function scan(canvas) {
+  const {width, height} = canvas;
+  return jsQR(canvas.getContext("2d").getImageData(0,0,width,height).data, width, height);
 }
 
-el("qr").addEventListener("change", () => {
+function decodePayment(image) {
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 2000 / Math.max(image.width,image.height));
+  canvas.width = Math.max(1,Math.round(image.width*scale));
+  canvas.height = Math.max(1,Math.round(image.height*scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const result = scan(canvas);
+  if (!result) throw Error("Код не распознан. Загрузите чёткое изображение одного QR-кода.");
+  const corners = Object.entries(result.location).filter(([key]) => key.endsWith("Corner")).map(([,point]) => point);
+  const xs = corners.map(p=>p.x), ys = corners.map(p=>p.y);
+  const left = Math.floor(Math.min(...xs)), top = Math.floor(Math.min(...ys));
+  const w = Math.ceil(Math.max(...xs))-left, h = Math.ceil(Math.max(...ys))-top;
+  const pad = Math.ceil(Math.max(w,h)*.12);
+  const crop = document.createElement("canvas");
+  crop.width = w+2*pad; crop.height = h+2*pad;
+  const out = crop.getContext("2d");
+  out.fillStyle = "#fff";
+  out.fillRect(0,0,crop.width,crop.height);
+  out.drawImage(canvas,left-3,top-3,w+6,h+6,pad-3,pad-3,w+6,h+6);
+  if (scan(crop)?.data !== result.data) throw Error("Проверьте границы QR-кода и загрузите его ещё раз.");
+  const valid = /^https:\/\/pay\.payqr\.kg\/qr\/#000201[^\s#<>"]{10,2048}6304[a-fA-F0-9]{4}$/.test(result.data);
+  return {image:crop.toDataURL("image/png"), url:valid ? result.data : ""};
+}
+
+const qrHint = el("qr-status").textContent;
+function clearQr() {
+  ++qrToken;
+  paymentUrl = qrDataUrl = el("qr").value = "";
+  qrLoading = false;
+  el("clear-qr").hidden = true;
+  el("qr-status").textContent = qrHint;
+}
+el("clear-qr").onclick = () => { clearQr(); update(); };
+el("qr").addEventListener("change", async () => {
   const file = el("qr").files[0];
   const token = ++qrToken;
-  if (!file) {
-    qrDataUrl = "";
-    qrLoading = false;
-    update();
-    return;
-  }
+  paymentUrl = qrDataUrl = "";
+  update();
+  if (!file) { clearQr(); return; }
+  el("clear-qr").hidden = false;
   qrLoading = true;
-  el("status").textContent = "Загружаем QR-код…";
-  readQrImage(file).then(url => {
+  el("qr-status").textContent = "Распознаём QR-код…";
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
     if (token !== qrToken) return;
-    qrDataUrl = url;
-    qrLoading = false;
+    const result = decodePayment(img);
+    qrDataUrl = result.image;
+    paymentUrl = result.url;
+    el("qr-status").textContent = paymentUrl
+      ? "ELQR распознан. Нажмите «Оплатить» в предпросмотре и проверьте получателя перед публикацией."
+      : "Ссылка PayQR не найдена. Будет доступна только кнопка «Показать QR». Проверьте код перед публикацией.";
     update();
-  }).catch(error => {
-    if (token !== qrToken) return;
-    qrLoading = false;
-    el("status").textContent = error.message;
-  });
+  } catch (error) {
+    if (token === qrToken) el("qr-status").textContent = error instanceof Error && error.name === "Error" ? error.message : "Не удалось прочитать изображение.";
+  } finally {
+    URL.revokeObjectURL(src);
+    if (token === qrToken) qrLoading = false;
+  }
 });
 
 el("form").addEventListener("submit", event => {

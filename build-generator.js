@@ -17,7 +17,8 @@ const constants = [
   "const FONT_LICENSE = " + literal(read("template/Montserrat-OFL.txt").replace(/\r\n/g, "\n")) + ";"
 ].join("\n");
 
-const js = read("generator-runtime.js").replace(/\r\n/g, "\n");
+const decoder = "/* jsQR, minified for ONETAP. Apache 2.0\n" + read("jsQR-LICENSE.txt") + "\n*/\n" + read("jsQR.min.js");
+const js = decoder + ";\n" + read("generator-runtime.js").replace(/\r\n/g, "\n");
 const html = body + "<script>\n" + constants + "\n" + js + "\n</script></body></html>\n";
 fs.writeFileSync(target, html, "utf8");
 console.log("Generator rebuilt:", target, "bytes:", Buffer.byteLength(html));
