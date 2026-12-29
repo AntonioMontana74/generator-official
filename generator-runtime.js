@@ -1,6 +1,9 @@
 ﻿const el = id => document.getElementById(id);
 let portraitDataUrl = DEFAULT_PHOTO;
 let photoLoading = false;
+let qrDataUrl = "";
+let qrLoading = false;
+let qrToken = 0;
 const digits = value => value.replace(/\D/g, "");
 const GIS_HOST = /^(?:(?:www|catalog)\.)?2gis\.[a-z]{2,}$/i;
 
@@ -61,7 +64,18 @@ function makePage(profile) {
     if (profile.links[service]) node.setAttribute("href", profile.links[service]);
     else node.remove();
   }
-  get("save-contact").setAttribute("aria-label", "Сохранить контакт " + profile.name);
+  const qrNode = get("bank-qr");
+  const qrOverlay = get("qr-overlay");
+  if (qrDataUrl && qrNode && qrOverlay) {
+    get("qr-thumb").src = qrDataUrl;
+    get("qr-full").src = qrDataUrl;
+    qrNode.hidden = false;
+  } else {
+    if (qrNode) qrNode.remove();
+    if (qrOverlay) qrOverlay.remove();
+  }
+  const saveNode = get("save-contact");
+  if (saveNode) saveNode.setAttribute("aria-label", "Сохранить контакт " + profile.name);
   const style = doc.querySelector("style");
   style.textContent = style.textContent.replace('url("montserrat-cyrillic.woff2")', 'url("data:font/woff2;base64,' + FONT + '")');
   const script = doc.querySelector("script");
@@ -88,6 +102,9 @@ el("form").addEventListener("input", update);
 el("form").addEventListener("reset", () => {
   portraitDataUrl = DEFAULT_PHOTO;
   photoLoading = false;
+  qrDataUrl = "";
+  qrLoading = false;
+  ++qrToken;
   setTimeout(update, 0);
 });
 
@@ -129,10 +146,58 @@ el("photo").addEventListener("change", () => {
   reader.readAsDataURL(file);
 });
 
+function readQrImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error("Не удалось прочитать QR-код."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(Error("Не удалось открыть QR-код."));
+      image.onload = () => {
+        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+el("qr").addEventListener("change", () => {
+  const file = el("qr").files[0];
+  const token = ++qrToken;
+  if (!file) {
+    qrDataUrl = "";
+    qrLoading = false;
+    update();
+    return;
+  }
+  qrLoading = true;
+  el("status").textContent = "Загружаем QR-код…";
+  readQrImage(file).then(url => {
+    if (token !== qrToken) return;
+    qrDataUrl = url;
+    qrLoading = false;
+    update();
+  }).catch(error => {
+    if (token !== qrToken) return;
+    qrLoading = false;
+    el("status").textContent = error.message;
+  });
+});
+
 el("form").addEventListener("submit", event => {
   event.preventDefault();
   try {
-    if (photoLoading) throw Error("Дождитесь загрузки фото.");
+    if (photoLoading || qrLoading) throw Error("Дождитесь загрузки изображений.");
     const html = makePage(readProfile(true));
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
     const link = document.createElement("a");

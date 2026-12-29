@@ -40,6 +40,7 @@ iframe{width:100%;height:760px;border:1px solid var(--line);border-radius:18px;b
 <label for="tg">Ссылка Telegram (необязательно)</label><input id="tg" type="url" placeholder="https://t.me/username">
 <label for="gis">Ссылка 2ГИС (необязательно)</label><input id="gis" type="url" placeholder="https://2gis.kg/bishkek/firm/...">
 <label for="photo">Фотография, если нужно</label><input id="photo" type="file" accept="image/*">
+<label for="qr">QR-код банка (необязательно)</label><input id="qr" type="file" accept="image/*">
 <button type="submit">Скачать index.html</button>
 <button type="reset" class="secondary">Сбросить поля</button><p id="status" role="status"></p>
 </form><small>Это генератор. При скачивании он создаёт один готовый HTML-файл локально в браузере.</small>

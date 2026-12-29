@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <title>ONETAP — Нурислам Нурлисович</title>
+  <style>
+    @font-face {
+      font-family: "Montserrat Profile";
+      src: url("montserrat-cyrillic.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg: #080808;
+      --surface: #0e0e10;
+      --surface-2: #0b0b0d;
+      --card: #151517;
+      --card-hover: #1b1b1e;
+      --line: #26262a;
+      --line-strong: #3c3c42;
+      --text: #f4f4f6;
+      --muted: #8e8e97;
+      --faint: #63636b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(64% 44% at 50% 0%, rgba(255, 255, 255, .055), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .page {
+      width: min(100% - 48px, 460px);
+      margin: 32px auto;
+      padding: 26px;
+      border: 1px solid #2a2a2e;
+      border-radius: 28px;
+      background: linear-gradient(180deg, var(--surface), var(--surface-2));
+      box-shadow: 0 30px 70px -28px rgba(0, 0, 0, .85);
+      animation: appear .5s ease both;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .wordmark { display: flex; align-items: flex-start; gap: 3px; }
+    .brand-logo { width: 120px; height: 22px; display: block; }
+    .registered { font-size: 8px; line-height: 1; color: var(--faint); }
+    .tap { width: 22px; height: 22px; color: var(--muted); }
+
+    main { padding: 32px 0 26px; }
+
+    .profile { text-align: center; animation: rise .45s ease both; }
+
+    .portrait-frame {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      margin: 0 auto 22px;
+      padding: 6px;
+      overflow: hidden;
+      border: 1px solid #4a4a50;
+      border-radius: 50%;
+      background: var(--bg);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, .04), 0 18px 40px -18px rgba(0, 0, 0, .9);
+    }
+
+    .portrait {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      transform: scale(1.22) translateY(4%);
+    }
+
+    .portrait-frame::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 auto;
+      max-width: 320px;
+      font-family: "Montserrat Profile", "Helvetica Neue", Arial, sans-serif;
+      font-size: clamp(21px, 5.4vw, 26px);
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .contacts {
+      display: grid;
+      gap: 10px;
+      margin-top: 29px;
+    }
+
+    .contact {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .2s, border-color .2s, transform .2s, box-shadow .2s;
+      animation: rise .4s ease backwards;
+    }
+
+    .contact:nth-child(1) { animation-delay: .08s; }
+    .contact:nth-child(2) { animation-delay: .14s; }
+    .contact:nth-child(3) { animation-delay: .20s; }
+    .contact:nth-child(4) { animation-delay: .26s; }
+    .phone { animation-delay: .32s; }
+
+    .contact .icon {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      padding: 9px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: #1d1d20;
+      color: #e8e8ec;
+    }
+
+    .contact .arrow {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      padding: 4px;
+      margin-left: auto;
+      color: var(--muted);
+      transition: transform .2s, color .2s;
+    }
+
+    .contact:active { transform: scale(.98); }
+    .contact:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+    @media (hover: hover) {
+      .contact:hover {
+        background: var(--card-hover);
+        border-color: var(--line-strong);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, .04);
+        transform: translateY(-1px);
+      }
+      .contact:hover .arrow { color: var(--text); transform: translate(2px, -2px); }
+    }
+
+    .phone { margin-top: 10px; letter-spacing: .04em; }
+
+    .save-contact {
+      margin-top: 10px;
+      background: var(--text);
+      color: #0a0a0a;
+      border-color: var(--text);
+      font-weight: 600;
+    }
+    .save-contact .icon {
+      background: rgba(0, 0, 0, .06);
+      border-color: rgba(0, 0, 0, .16);
+      color: #0a0a0a;
+    }
+    .save-contact .arrow { color: rgba(0, 0, 0, .5); }
+    @media (hover: hover) {
+      .save-contact:hover {
+        background: #ffffff;
+        border-color: #ffffff;
+        box-shadow: 0 14px 30px -16px rgba(255, 255, 255, .25);
+      }
+      .save-contact:hover .arrow { color: #0a0a0a; }
+    }
+
+    .qr-contact {
+      width: 100%;
+      margin-top: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-align: left;
+      cursor: pointer;
+      animation-delay: .38s;
+    }
+    .qr-thumb {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      margin-left: auto;
+      padding: 3px;
+      border-radius: 8px;
+      background: #ffffff;
+      object-fit: contain;
+    }
+    .qr-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, .86);
+      animation: appear .2s ease both;
+    }
+    .qr-sheet {
+      position: relative;
+      width: min(100%, 420px);
+      padding: 18px;
+      border-radius: 22px;
+      background: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+    }
+    .qr-sheet img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+    .qr-close {
+      position: absolute;
+      top: -46px;
+      right: 0;
+      width: 36px;
+      height: 36px;
+      border: 1px solid #4a4a50;
+      border-radius: 50%;
+      background: #151517;
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--faint);
+    }
+    .footer-brand { font-size: 12px; font-weight: 600; letter-spacing: -.4px; }
+    .tagline { margin: 0; font-size: 9px; font-weight: 500; letter-spacing: 1.4px; }
+
+    [hidden] { display: none !important; }
+
+    @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      body { display: block; background: var(--bg); }
+      .page {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100svh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        background: var(--bg);
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        padding: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+      }
+      header, main, footer { width: 100%; max-width: 400px; margin-inline: auto; }
+      main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 26px 0; }
+      .portrait-frame { width: clamp(118px, 35vw, 156px); height: clamp(118px, 35vw, 156px); margin-bottom: 18px; }
+      .contact { min-height: 62px; padding: 9px 12px; }
+      .contact .icon { width: 40px; height: 40px; padding: 8px; }
+    }
+
+    @media (max-width: 600px) and (max-height: 650px) {
+      main { padding: 16px 0; }
+      .portrait-frame { width: 92px; height: 92px; margin-bottom: 12px; }
+      .contacts { margin-top: 18px; gap: 8px; }
+      .contact { min-height: 54px; padding-block: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="wordmark" aria-label="ONETAP">
+        <svg class="brand-logo" viewBox="0 0 153 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+          <rect x="1.5" y="4.5" width="20" height="13" rx="6.5"/>
+          <path d="M30 18V4l19 14V4 M59 4H77 M59 4v14h18 M59 11h15 M83 4h18 M92 4v14 M105 18l9-14 9 14 M133 18V4h13c7 0 7 8 0 8h-13"/>
+        </svg><span class="registered">®</span>
+      </div>
+      <svg class="tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M8 9a5 5 0 0 1 0 6 M11 6a9 9 0 0 1 0 12 M14 3a13 13 0 0 1 0 18"/>
+        <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/>
+      </svg>
+    </header>
+    <main>
+      <section class="profile" aria-label="Профиль владельца">
+        <div class="portrait-frame"><img id="portrait" class="portrait" src="portrait.jpg" alt="Фотография владельца" width="120" height="120"></div>
+        <div class="identity">
+          <h1 id="name">Нурислам Нурлисович</h1>
+        </div>
+      </section>
+      <nav class="contacts" aria-label="Социальные контакты">
+        <a class="contact" id="instagram" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r=".95" fill="currentColor" stroke="none"/></svg>
+          INSTAGRAM
+          <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+        </a>
+        <a class="contact" id="whatsapp" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.6L3.1 20.7l1.3-4.6a8.7 8.7 0 1 1 16.3-4.4Z"/><path d="M8.6 7.6c.4-.3.8-.2 1 .3l1 2c.2.4.1.7-.3 1.1l-.5.5a7.4 7.4 0 0 0 3 3l.6-.7c.3-.3.6-.4 1-.2l2 .9c.4.2.6.5.4 1-.4 1.1-1.2 1.5-2.3 1.2-3.5-.9-6.7-4-7.4-7.2-.2-.9.4-1.5 1.5-1.9Z"/></svg>
+          WHATSAPP
+          <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+        </a>
+        <a class="contact" id="telegram" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 10.8 17-6.6c.8-.3 1.2.1 1 1l-3.1 14.1c-.2.8-.7 1-1.4.5l-4.8-3.5-2.4 2.3c-.3.3-.6.5-1 .5l.4-4.9 8.8-7.9-10.9 6.8-3.6-1.1c-.8-.3-.9-.8 0-1.2Z"/></svg>
+          TELEGRAM
+          <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+        </a>
+        <a class="contact" id="2gis" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.2s7-5.7 7-11.2a7 7 0 1 0-14 0c0 5.5 7 11.2 7 11.2Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          2ГИС
+          <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+        </a>
+      </nav>
+      <a class="contact phone" id="phone" href="tel:+996220233693">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2c0 8.8 7.2 16 16 16a2 2 0 0 0 2-2v-3l-5-2-2 2a15 15 0 0 1-6-6l2-2-2-5Z"/>
+        </svg>
+        <span id="phone-number">+996 220 233 693</span>
+        <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+      </a>
+      <a class="contact save-contact" id="save-contact">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 11-4.7 M18 12v8 M14 16h8"/>
+        </svg>
+        СОХРАНИТЬ КОНТАКТ
+        <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+      </a>
+      <button class="contact qr-contact" id="bank-qr" type="button" hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+          <path d="M14 14h3v3h-3z M20 14v3 M14 20h3 M20 20h1"/>
+        </svg>
+        ОПЛАТА ПО QR
+        <img id="qr-thumb" class="qr-thumb" alt="QR-код банка" width="42" height="42">
+      </button>
+    </main>
+    <footer>
+      <div class="footer-brand">ONETAP®</div>
+      <p class="tagline">ONE TAP. YOUR WORLD.</p>
+    </footer>
+  </div>
+  <div class="qr-overlay" id="qr-overlay" hidden>
+    <div class="qr-sheet" role="dialog" aria-modal="true" aria-label="QR-код банка">
+      <button type="button" class="qr-close" id="qr-close" aria-label="Закрыть">×</button>
+      <img id="qr-full" alt="QR-код банка">
+    </div>
+  </div>
+  <script>
+    // НАСТРОЙКИ ПРОФИЛЯ — замените данные и ссылки своими.
+    const profile = {
+      name: "Нурислам Нурлисович",
+      photo: "portrait.jpg",
+      phone: "+996 220 233 693",
+      links: {
+        instagram: "https://www.instagram.com/onetap_kg?evlk=eHRyY3J2dmMwcTJr",
+        whatsapp: "https://wa.me/996220233693",
+        telegram: "https://t.me/shaqirovvv"
+      }
+    };
+    for (const key of ["name"]) {
+      document.getElementById(key).textContent = profile[key];
+    }
+    document.title = "ONETAP — " + profile.name;
+    document.getElementById("portrait").src = profile.photo;
+    const cleanPhone = profile.phone.replace(/[^+\d]/g, "");
+    document.getElementById("phone-number").textContent = profile.phone;
+    document.getElementById("phone").href = "tel:" + cleanPhone;
+    for (const [service, url] of Object.entries(profile.links)) {
+      const node = document.getElementById(service);
+      if (!node) continue;
+      if (url) node.href = url;
+      else node.remove();
+    }
+    const qrButton = document.getElementById("bank-qr");
+    const qrOverlay = document.getElementById("qr-overlay");
+    if (qrButton && qrOverlay) {
+      const closeQr = () => { qrOverlay.hidden = true; };
+      qrButton.addEventListener("click", () => { qrOverlay.hidden = false; });
+      document.getElementById("qr-close").addEventListener("click", closeQr);
+      qrOverlay.addEventListener("click", event => {
+        if (event.target === qrOverlay) closeQr();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeQr();
+      });
+    }
+
+    const saveLink = document.getElementById("save-contact");
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
+    const isFirefox = /Firefox|FxiOS/i.test(navigator.userAgent);
+
+    const esc = value => String(value)
+      .replace(/\\/g, "\\\\")
+      .replace(/\r?\n/g, "\\n")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,");
+
+    function vCardText() {
+      const lines = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "N:;" + esc(profile.name) + ";;;",
+        "FN:" + esc(profile.name),
+        "TEL;TYPE=CELL,VOICE:" + cleanPhone
+      ];
+      for (const [service, url] of Object.entries(profile.links)) {
+        if (!url) continue;
+        lines.push(service === "whatsapp" ? "NOTE:WhatsApp " + esc(url) : "URL:" + esc(url));
+      }
+      return [...lines, "END:VCARD", ""].join("\r\n");
+    }
+
+    function vCardFile() {
+      return new File([vCardText()], "ONETAP.vcf", { type: "text/vcard" });
+    }
+
+    function clickLink(url, name) {
+      const a = document.createElement("a");
+      a.href = url;
+      if (name) a.download = name;
+      a.rel = "nofollow";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function downloadCard() {
+      const url = URL.createObjectURL(new Blob([vCardText()], { type: "text/vcard;charset=utf-8" }));
+      clickLink(url, "ONETAP.vcf");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    function openIosCard() {
+      clickLink("data:text/vcard;charset=utf-8," + encodeURIComponent(vCardText()), "ONETAP.vcf");
+    }
+
+    const linkLabel = { instagram: "Instagram", whatsapp: "WhatsApp", telegram: "Telegram", "2gis": "2ГИС" };
+
+    function androidIntent() {
+      const note = Object.entries(profile.links)
+        .filter(([, url]) => url)
+        .map(([service, url]) => (linkLabel[service] || service) + ": " + url)
+        .join("\n");
+      const fallback = new URL(location.href);
+      fallback.searchParams.set("contact", "vcf");
+      const parts = [
+        "intent://contacts/#Intent",
+        "action=android.intent.action.INSERT",
+        "type=vnd.android.cursor.dir/contact",
+        "S.name=" + encodeURIComponent(profile.name),
+        "S.phone=" + encodeURIComponent(cleanPhone)
+      ];
+      if (note) parts.push("S.notes=" + encodeURIComponent(note));
+      parts.push("S.browser_fallback_url=" + encodeURIComponent(fallback.href));
+      parts.push("end");
+      return parts.join(";");
+    }
+
+    function canShareFile() {
+      try {
+        return isIOS &&
+          typeof navigator.share === "function" &&
+          typeof navigator.canShare === "function" &&
+          navigator.canShare({ files: [vCardFile()] });
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function saveContact(event) {
+      if (event) event.preventDefault();
+      if (isAndroid) {
+        if (isFirefox) {
+          downloadCard();
+          return;
+        }
+        let opened = false;
+        const onOpen = () => { opened = true; };
+        document.addEventListener("visibilitychange", onOpen);
+        window.addEventListener("pagehide", onOpen);
+        clickLink(androidIntent());
+        setTimeout(() => {
+          document.removeEventListener("visibilitychange", onOpen);
+          window.removeEventListener("pagehide", onOpen);
+          if (!opened && !document.hidden) downloadCard();
+        }, 1500);
+        return;
+      }
+      if (isIOS) {
+        if (canShareFile()) {
+          navigator.share({ files: [vCardFile()], title: profile.name })
+            .catch(error => {
+              if (error && error.name === "AbortError") return;
+              openIosCard();
+            });
+        } else {
+          openIosCard();
+        }
+      }
+    }
+
+    if (saveLink) {
+      if (!isAndroid && !isIOS) {
+        saveLink.setAttribute("href", "data:text/vcard;charset=utf-8," + encodeURIComponent(vCardText()));
+        saveLink.download = "ONETAP.vcf";
+      } else {
+        saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
+        if (isAndroid && !isFirefox) saveLink.href = androidIntent();
+        saveLink.addEventListener("click", saveContact);
+        if (new URLSearchParams(location.search).get("contact") === "vcf") {
+          downloadCard();
+          try {
+            const u = new URL(location.href);
+            u.searchParams.delete("contact");
+            history.replaceState(null, "", u.href);
+          } catch (error) {}
+        }
+      }
+    }
+  </script>
+</body>
+</html>
