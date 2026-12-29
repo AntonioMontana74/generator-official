@@ -411,6 +411,7 @@
     <strong id="contact-title">Сохранить контакт</strong>
     <p id="contact-info"></p>
     <p id="contact-guide"></p>
+    <button type="button" id="import-card">Открыть карточку контакта</button>
     <button type="button" id="share-card" hidden>Выбрать приложение</button>
     <button type="button" id="copy-number">Скопировать номер</button>
     <button type="button" id="export-card">Скачать контакт (.vcf)</button>
@@ -509,7 +510,7 @@
         .filter(([, url]) => url)
         .map(([service, url]) => (linkLabel[service] || service) + ": " + url)
         .join("\n");
-      const fallback = new URL(location.href);
+      const fallback = new URL(location.href === "about:srcdoc" ? document.baseURI : location.href);
       fallback.searchParams.set("contact", "help");
       const parts = [
         "intent:#Intent",
@@ -519,7 +520,7 @@
         "S.phone=" + encodeURIComponent(cleanPhone)
       ];
       if (note) parts.push("S.notes=" + encodeURIComponent(note));
-      parts.push("S.browser_fallback_url=" + encodeURIComponent(fallback.href));
+      if (window.self === window.top) parts.push("S.browser_fallback_url=" + encodeURIComponent(fallback.href));
       parts.push("end");
       return parts.join(";");
     }
@@ -542,10 +543,10 @@
     share.hidden = !canShareFile();
     guide.textContent = isIOS
       ? "В меню «Поделиться» выберите «Контакты» или «Добавить в контакты», если такой пункт доступен."
-      : "Если «Контакты» не открылись, выберите их в меню приложений или скопируйте номер и добавьте его вручную.";
-    if (share.hidden) guide.textContent = "Скопируйте номер и добавьте его в «Контакты» или откройте файл .vcf для импорта.";
+      : "Нажмите «Открыть карточку контакта». Если браузер скачает ONETAP.vcf, откройте его и выберите «Контакты».";
+    if (share.hidden) guide.textContent = "Откройте карточку контакта. Если браузер скачает ONETAP.vcf, откройте его для импорта.";
     function showOptions() {
-      if (!options.open) options.showModal();
+      if (!options.open) { if (options.showModal) options.showModal(); else options.setAttribute("open",""); }
     }
     async function shareContact() {
       try {
@@ -567,12 +568,40 @@
     document.getElementById("export-card").onclick = downloadCard;
     document.getElementById("dismiss-card").onclick = () => options.close();
     saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
+    function openContact() {
+      const form = document.createElement("form");
+      form.action = "https://generator-official.vercel.app/api/contact";
+      form.method = "post";
+      if (window.self !== window.top) form.target = "_blank";
+      for (const [key,value] of Object.entries({name:profile.name,phone:cleanPhone,...profile.links})) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
+    }
+    document.getElementById("import-card").onclick = openContact;
     const tryIntent = isAndroid && !isFirefox;
     saveLink.href = tryIntent ? androidIntent() : "#contact-options";
     saveLink.addEventListener("click", event => {
       if (!tryIntent) event.preventDefault();
-      showOptions();
-      if ((isIOS || (isAndroid && isFirefox)) && !share.hidden) shareContact();
+      if (!/^\+?\d{8,15}$/.test(cleanPhone)) {
+        event.preventDefault();
+        guide.textContent = "Сначала заполните номер телефона в генераторе.";
+        showOptions();
+        return;
+      }
+      if (isIOS || (isAndroid && isFirefox)) {
+        openContact();
+        return;
+      }
+      if (tryIntent) {
+        setTimeout(() => { if (!document.hidden) showOptions(); }, 1800);
+      } else showOptions();
     });
     const current = new URL(location.href);
     if (["help","vcf"].includes(current.searchParams.get("contact"))) {
