@@ -460,7 +460,6 @@
     const saveLink = document.getElementById("save-contact");
     const isAndroid = /Android/i.test(navigator.userAgent);
     const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const isFirefox = /Firefox|FxiOS/i.test(navigator.userAgent);
 
     const esc = value => String(value)
       .replace(/\\/g, "\\\\")
@@ -501,28 +500,6 @@
       const url = URL.createObjectURL(new Blob([vCardText()], { type: "text/vcard;charset=utf-8" }));
       clickLink(url, "ONETAP.vcf");
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }
-
-    const linkLabel = { instagram: "Instagram", whatsapp: "WhatsApp", telegram: "Telegram", "2gis": "2ГИС" };
-
-    function androidIntent() {
-      const note = Object.entries(profile.links)
-        .filter(([, url]) => url)
-        .map(([service, url]) => (linkLabel[service] || service) + ": " + url)
-        .join("\n");
-      const fallback = new URL(location.href === "about:srcdoc" ? document.baseURI : location.href);
-      fallback.searchParams.set("contact", "help");
-      const parts = [
-        "intent:#Intent",
-        "action=android.intent.action.INSERT",
-        "type=vnd.android.cursor.dir/contact",
-        "S.name=" + encodeURIComponent(profile.name),
-        "S.phone=" + encodeURIComponent(cleanPhone)
-      ];
-      if (note) parts.push("S.notes=" + encodeURIComponent(note));
-      if (window.self === window.top) parts.push("S.browser_fallback_url=" + encodeURIComponent(fallback.href));
-      parts.push("end");
-      return parts.join(";");
     }
 
     function canShareFile() {
@@ -585,23 +562,19 @@
       form.remove();
     }
     document.getElementById("import-card").onclick = openContact;
-    const tryIntent = isAndroid && !isFirefox;
-    saveLink.href = tryIntent ? androidIntent() : "#contact-options";
+    saveLink.href = "#contact-options";
     saveLink.addEventListener("click", event => {
-      if (!tryIntent) event.preventDefault();
+      event.preventDefault();
       if (!/^\+?\d{8,15}$/.test(cleanPhone)) {
-        event.preventDefault();
         guide.textContent = "Сначала заполните номер телефона в генераторе.";
         showOptions();
         return;
       }
-      if (isIOS || (isAndroid && isFirefox)) {
+      if (isIOS || isAndroid) {
         openContact();
         return;
       }
-      if (tryIntent) {
-        setTimeout(() => { if (!document.hidden) showOptions(); }, 1800);
-      } else showOptions();
+      showOptions();
     });
     const current = new URL(location.href);
     if (["help","vcf"].includes(current.searchParams.get("contact"))) {
