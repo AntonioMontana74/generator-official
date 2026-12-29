@@ -1,10 +1,10 @@
 const { get, put, list, del } = require("@vercel/blob");
 const { randomBytes, createHash, timingSafeEqual } = require("node:crypto");
 const fs = require("node:fs");
-const { DOMParser } = require("linkedom");
+
 const render = require("../render");
 const assets = {
-  DOMParser,
+
   TEMPLATE: fs.readFileSync("template/index.html","utf8").replace(/\r\n/g,"\n"),
   FONT: fs.readFileSync("template/montserrat-cyrillic.woff2","base64"),
   FONT_LICENSE: fs.readFileSync("template/Montserrat-OFL.txt","utf8")
@@ -56,7 +56,8 @@ module.exports=async(req,res)=>{
       if(!validId(id)) return res.status(404).end();
       const item=await read(file(id));
       if(!item) return res.status(404).send("Визитка не найдена");
-      const html=render(item.value,assets);
+      const {DOMParser}=await import("linkedom");
+      const html=render(item.value,{...assets,DOMParser});
       if(req.method==="GET" && !/bot|preview|crawler|spider/i.test(req.headers["user-agent"]||"")) {
         try { await count(id); } catch { /* Counters are best effort. */ }
       }
