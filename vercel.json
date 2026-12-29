@@ -1,0 +1,4 @@
+{
+  "functions": {"api/cards.js": {"includeFiles": "template/**"}},
+  "rewrites": [{"source":"/c/:id", "destination":"/api/cards?id=:id"}]
+}

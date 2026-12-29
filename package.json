@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "linkedom": "0.18.15"
+  }
+}

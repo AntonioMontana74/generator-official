@@ -74,11 +74,23 @@ button,.upload{padding-inline:11px}
 #same{font-size:12px}
 }
 @media(max-width:350px){nav button{padding-inline:8px}header{padding-inline:10px}.tools{flex-wrap:wrap}}
+
+dialog{margin:auto;width:min(92vw,510px);max-height:85dvh;border:1px solid #383838;background:#151516;color:white;border-radius:22px;padding:20px}
+dialog::backdrop{background:#000b}dialog input{margin:14px 0;background:#0b0b0b}
+#cards{margin-top:12px}.entry{border-top:1px solid var(--line);padding:13px 0}.entry strong{overflow-wrap:anywhere}
+.entry button{font-size:13px;padding:0 10px}.entry .tools{margin:8px 0 0;flex-wrap:wrap}
+#result{padding:14px;border-radius:14px;background:#18181a;margin:10px 0}
+#result a{color:white;overflow-wrap:anywhere;display:block;font-size:14px;margin:8px 0 12px}
+#result button{background:#29292b}
+#library{font-size:13px;padding:0 11px;min-height:40px}
+#dashboard{margin:0 0 14px}#dashboard h1{font-size:clamp(21px,5vw,30px)}
+#login-error,#library-error{color:#ffb8a7;margin-block:8px}
+#status{overflow-wrap:anywhere}
 </style></head><body>
 <header><div aria-label="ONETAP"><!--logo--></div><small>Конструктор визиток</small>
 <nav aria-label="Режим просмотра"><button id="edit-tab" aria-controls="form" aria-pressed="true">Редактор</button><button id="view-tab" aria-controls="view" aria-pressed="false">Визитка</button></nav></header>
 <main><form id="form">
-<h1>Новая визитка</h1><p>Обязательны только имя и телефон.</p>
+<div class="row" id="dashboard"><h1 id="heading">Новая визитка</h1><button id="library" type="button">Мои визитки</button></div><p>Обязательны только имя и телефон.</p>
 <section aria-label="Профиль">
 <div class="tools"><img id="avatar" alt=""><label class="upload"><span id="photo-label">Добавить фото</span><input id="photo" type="file" accept="image/*"></label><button class="quiet" id="remove" type="button" hidden>Убрать</button></div>
 <div id="crop" class="grid" hidden><label>Масштаб<input type="range" min="1" max="3" step=".05" value="1" id="zoom"></label><label>По горизонтали<input type="range" id="x" value="50"></label><label>По вертикали<input type="range" id="y" value="50"></label></div>
@@ -97,8 +109,19 @@ button,.upload{padding-inline:11px}
 <div class="tools"><label class="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M14 21h3M21 21h-1"/></svg><span id="qr-label">Добавить QR-код</span><input type="file" id="qr" accept="image/*"></label>
 <button id="clear-qr" type="button" disabled aria-label="Убрать QR-код">Убрать</button></div>
 <p id="qr-status" role="status">Выберите скриншот банковского QR-кода из галереи.</p></section>
-<div class="actions"><button class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать визитку</button><button class="quiet" type="reset">Очистить</button></div>
-<p role="status" id="status"></p><small>Визитка сохранится в одном файле index.html. При импорте контакта ONETAP обрабатывает имя, телефон и ссылки.</small>
+
+<div id="result" hidden><strong>Ссылка для NFC</strong><a id="public-url" target="_blank" rel="noopener"></a><div class="row"><button type="button" id="copy-link">Копировать</button><button type="button" id="new-card">Новая визитка</button></div></div>
+<div class="actions"><button class="primary" id="publish" type="submit">Создать ссылку</button><button class="quiet" type="reset">Очистить</button></div>
+<p role="status" id="status"></p>
+<small>После публикации визитку увидит любой, у кого есть ссылка. Проверьте контакты и получателя платежа.</small>
+<div class="row"><button class="quiet" type="button" id="download">Скачать HTML</button><button type="button" id="logout" class="quiet" hidden>Выйти</button></div>
 </form>
 <aside id="view"><div class="row"><h2>Предпросмотр</h2><small>Обновляется сразу</small></div><iframe id="preview" title="Визитка ONETAP"></iframe></aside>
 </main>
+<dialog id="login"><form id="credentials"><h2>Вход владельца</h2><p>Для публикации и управления нужен ваш ключ ONETAP.</p>
+<label>Ключ доступа<input required id="secret" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>
+<p id="login-error" role="alert"></p><div class="row"><button class="primary">Войти</button><button type="button" id="cancel-login">Отмена</button></div></form></dialog>
+<dialog id="collection"><div class="row"><h2>Мои визитки</h2><button id="close-library">Закрыть</button></div>
+<p>Открытия считаются приблизительно, включая повторные.</p>
+<input id="search" type="search" placeholder="Поиск по имени" aria-label="Поиск по имени">
+<p id="library-error" role="status"></p><div id="cards"></div></dialog>

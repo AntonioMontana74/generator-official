@@ -18,7 +18,7 @@ const constants = [
 ].join("\n");
 
 const decoder = "/* jsQR, minified for ONETAP. Apache 2.0\n" + read("jsQR-LICENSE.txt") + "\n*/\n" + read("jsQR.min.js");
-const js = decoder + ";\n" + read("generator-runtime.js").replace(/\r\n/g, "\n");
+const js = decoder + ";\n" + ["render.js","generator-runtime.js","publish.js"].map(read).join("\n").replace(/\r\n/g, "\n");
 const html = body + "<script>\n" + constants + "\n" + js + "\n</script></body></html>\n";
 fs.writeFileSync(target, html, "utf8");
 console.log("Generator rebuilt:", target, "bytes:", Buffer.byteLength(html));
