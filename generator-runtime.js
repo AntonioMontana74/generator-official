@@ -9,8 +9,13 @@ const GIS_HOST = /^(?:(?:www|catalog)\.)?2gis\.[a-z]{2,}$/i;
 
 function serviceUrl(value, hosts, label, strict) {
   if (!value) {
-    if (strict) throw Error("Укажите " + label + ".");
+    
     return "";
+  }
+  if (label !== "2ГИС") {
+    if (/^@?[a-zA-Z0-9_][a-zA-Z0-9_.]*$/.test(value) && !hosts.includes(value))
+      value = "https://" + hosts[0] + "/" + value.replace(/^@/, "");
+    else if (hosts.includes(value.split("/")[0])) value = "https://" + value;
   }
   try {
     const url = new URL(value);
@@ -27,14 +32,14 @@ function readProfile(strict) {
   const name = el("name").value.trim();
   const phone = digits(el("phone").value);
   const wa = digits(el("wa").value);
-  if (strict && (!name || phone.length < 8 || wa.length < 8)) {
-    throw Error("Заполните имя, номер телефона и WhatsApp.");
+  if (strict && (!name || phone.length < 8 || phone.length > 15 || (el("wa").value.trim() && (wa.length < 8 || wa.length > 15)))) {
+    throw Error("Укажите имя и проверьте номера с кодом страны (8–15 цифр).");
   }
   const telegram = el("tg").value.trim();
   const gis = el("gis").value.trim();
   const profile = {
     name: name || "Имя Фамилия",
-    photo: "portrait.jpg",
+    role: el("role").value.trim(),
     phone: phone ? "+" + phone : "",
     links: {
       instagram: serviceUrl(el("ig").value.trim(), ["instagram.com", "www.instagram.com"], "Instagram", strict),
@@ -64,6 +69,15 @@ function makePage(profile) {
     if (profile.links[service]) node.setAttribute("href", profile.links[service]);
     else node.remove();
   }
+  const first = get(el("order").value);
+  if (first) first.parentNode.prepend(first);
+  if (profile.role) {
+    const role = doc.createElement("p");
+    role.style.cssText = "margin:8px 0 0;color:#aaa;font:14px/1.4 system-ui;overflow-wrap:anywhere";
+    role.textContent = profile.role;
+    get("name").after(role);
+  }
+  get("name").style.overflowWrap = "anywhere";
   const qrNode = get("bank-qr");
   const qrOverlay = get("qr-overlay");
   if (qrDataUrl && qrNode && qrOverlay) {
@@ -81,7 +95,7 @@ function makePage(profile) {
   const script = doc.querySelector("script");
   doc.head.appendChild(doc.createComment('\n' + FONT_LICENSE + '\n'));
   const pageProfile = Object.assign({}, profile);
-  delete pageProfile.photo;
+
   const json = JSON.stringify(pageProfile, null, 2).replace(/</g, "\\u003c");
   script.textContent = script.textContent
     .replace(/const profile = \{[\s\S]*?\n\s*\};/, () => "const profile = " + json + ";")
@@ -91,6 +105,7 @@ function makePage(profile) {
 
 function update() {
   try {
+    el("avatar").src = portraitDataUrl;
     el("preview").srcdoc = makePage(readProfile(false));
     el("status").textContent = "";
   } catch (error) {
@@ -98,9 +113,9 @@ function update() {
   }
 }
 
-el("form").addEventListener("input", update);
+el("form").addEventListener("input", event => { if (event.target.type !== "range") update(); });
 el("form").addEventListener("reset", () => {
-  portraitDataUrl = DEFAULT_PHOTO;
+  clearPhoto();
   photoLoading = false;
   qrDataUrl = "";
   qrLoading = false;
@@ -108,42 +123,60 @@ el("form").addEventListener("reset", () => {
   setTimeout(update, 0);
 });
 
-el("photo").addEventListener("change", () => {
+let sourcePhoto = null;
+let photoToken = 0;
+function clearPhoto() {
+  ++photoToken;
+  sourcePhoto = null;
+  portraitDataUrl = DEFAULT_PHOTO;
+  photoLoading = false;
+  el("photo").value = "";
+  el("crop").hidden = true;
+}
+function cropPhoto() {
+  if (!sourcePhoto) return;
+  const {width, height} = sourcePhoto;
+  const side = Math.min(width, height) / Number(el("zoom").value);
+  const canvas = document.createElement("canvas");
+  const size = canvas.width = canvas.height = Math.max(1, Math.min(720, Math.round(side)));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#080808";
+  ctx.fillRect(0,0,size,size);
+  ctx.drawImage(sourcePhoto, (width-side)*el("x").value/100, (height-side)*el("y").value/100, side,side,0,0,size,size);
+  portraitDataUrl = canvas.toDataURL("image/jpeg", .92);
+  el("avatar").src = portraitDataUrl;
+}
+for (const key of ["x","y","zoom"]) {
+  el(key).addEventListener("input", cropPhoto);
+  el(key).addEventListener("change", update);
+}
+el("remove").onclick = () => { clearPhoto(); update(); };
+el("same").onclick = () => { el("wa").value = el("phone").value; update(); };
+el("photo").addEventListener("change", async () => {
   const file = el("photo").files[0];
-  if (!file) {
-    portraitDataUrl = DEFAULT_PHOTO;
-    photoLoading = false;
-    update();
-    return;
-  }
+  if (!file) { clearPhoto(); update(); return; }
+  const token = ++photoToken;
   photoLoading = true;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#080808";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      portraitDataUrl = canvas.toDataURL("image/jpeg", 0.92);
-      photoLoading = false;
-      update();
-    };
-    image.onerror = () => {
-      photoLoading = false;
-      el("status").textContent = "Не удалось открыть фото.";
-    };
-    image.src = reader.result;
-  };
-  reader.onerror = () => {
-    photoLoading = false;
-    el("status").textContent = "Не удалось прочитать фото.";
-  };
-  reader.readAsDataURL(file);
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (token !== photoToken) return;
+    sourcePhoto = img;
+    el("zoom").value = 1;
+    el("x").value = el("y").value = 50;
+    el("crop").hidden = false;
+    cropPhoto();
+    update();
+  } catch {
+    if (token !== photoToken) return;
+    clearPhoto(); update();
+    el("status").textContent = "Не удалось открыть фото.";
+  } finally {
+    URL.revokeObjectURL(url);
+    if (token === photoToken) photoLoading = false;
+  }
 });
 
 function readQrImage(file) {
