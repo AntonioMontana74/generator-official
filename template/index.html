@@ -322,9 +322,8 @@
     #contact-options { color:#fff;background:#151515;border:1px solid #383838;border-radius:20px;padding:22px;width:min(90vw,370px);margin:auto;text-align:left }
     #contact-options::backdrop { background:#000b }
     #contact-options p {font:15px/1.5 system-ui;color:#ccc;margin:10px 0;overflow-wrap:anywhere}
-    #contact-options a:not([hidden]), #contact-options button {text-align:center;text-decoration:none;box-sizing:border-box;display:block;width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#242424;color:white;font:15px system-ui;cursor:pointer}
-    #contact-options button[hidden] {display:none}
-    #contact-options #dial-contact, #contact-options #share-card {background:white;color:black}
+    #contact-options a:not([hidden]) {text-align:center;text-decoration:none;box-sizing:border-box;display:block;width:100%;padding:13px;margin-top:9px;border:1px solid #444;border-radius:12px;background:#242424;color:white;font:15px system-ui;cursor:pointer}
+    #contact-options #dial-contact {background:white;color:black}
   </style>
 </head>
 <body>
@@ -377,13 +376,6 @@
         <span id="phone-number">+996 220 233 693</span>
         <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
       </a>
-      <a class="contact save-contact" id="save-contact">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 11-4.7 M18 12v8 M14 16h8"/>
-        </svg>
-        СОХРАНИТЬ КОНТАКТ
-        <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
-      </a>
       <a class="contact qr-contact" id="pay-elqr" target="_blank" rel="noopener noreferrer" hidden>
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
         ОПЛАТИТЬ
@@ -397,6 +389,13 @@
         ПОКАЗАТЬ QR
         <img id="qr-thumb" class="qr-thumb" alt="QR-код банка" width="42" height="42">
       </button>
+      <a class="contact save-contact" id="save-contact">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 11-4.7 M18 12v8 M14 16h8"/>
+        </svg>
+        СОХРАНИТЬ КОНТАКТ
+        <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5 M6 5h9v9"/></svg>
+      </a>
     </main>
     <footer>
       <div class="footer-brand">ONETAP®</div>
@@ -409,17 +408,11 @@
       <img id="qr-full" alt="QR-код банка">
     </div>
   </div>
-  <dialog id="contact-options" aria-labelledby="contact-title">
+  <dialog id="contact-options" aria-labelledby="contact-title" closedby="any">
     <strong id="contact-title">Сохранить контакт</strong>
     <p id="contact-info"></p>
     <p id="contact-guide"></p>
-    <button type="button" id="import-card">Открыть карточку контакта</button>
-    <button type="button" id="share-card" hidden>Выбрать приложение</button>
-    <button type="button" id="copy-name" hidden>Скопировать имя</button>
-    <a id="dial-contact" hidden>Открыть набор номера</a>
-    <button type="button" id="copy-number">Скопировать номер</button>
-    <button type="button" id="export-card">Скачать контакт (.vcf)</button>
-    <button type="button" id="dismiss-card">Закрыть</button>
+    <a id="dial-contact">Открыть набор номера</a>
   </dialog>
   <script>
     // НАСТРОЙКИ ПРОФИЛЯ — замените данные и ссылки своими.
@@ -465,109 +458,28 @@
     const isAndroid = /Android/i.test(navigator.userAgent);
     const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-    const esc = value => String(value)
-      .replace(/\\/g, "\\\\")
-      .replace(/\r?\n/g, "\\n")
-      .replace(/;/g, "\\;")
-      .replace(/,/g, "\\,");
-
-    function vCardText() {
-      const lines = [
-        "BEGIN:VCARD",
-        "VERSION:3.0",
-        "N:;" + esc(profile.name) + ";;;",
-        "FN:" + esc(profile.name),
-        "TEL;TYPE=CELL,VOICE:" + cleanPhone
-      ];
-      for (const [service, url] of Object.entries(profile.links)) {
-        if (!url) continue;
-        lines.push(service === "whatsapp" ? "NOTE:WhatsApp " + esc(url) : "URL:" + esc(url));
-      }
-      return [...lines, "END:VCARD", ""].join("\r\n");
-    }
-
-    function vCardFile() {
-      return new File([vCardText()], "ONETAP.vcf", { type: "text/vcard" });
-    }
-
-    function clickLink(url, name) {
-      const a = document.createElement("a");
-      a.href = url;
-      if (name) a.download = name;
-      a.rel = "nofollow";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    function downloadCard() {
-      const url = URL.createObjectURL(new Blob([vCardText()], { type: "text/vcard;charset=utf-8" }));
-      clickLink(url, "ONETAP.vcf");
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }
-
-    function canShareFile() {
-      try {
-        return typeof navigator.share === "function" &&
-          typeof navigator.canShare === "function" &&
-          navigator.canShare({ files: [vCardFile()] });
-      } catch (error) {
-        return false;
-      }
-    }
-
     const options = document.getElementById("contact-options");
     const guide = document.getElementById("contact-guide");
-    const share = document.getElementById("share-card");
-    const copy = document.getElementById("copy-number");
+    const dial = document.getElementById("dial-contact");
+    dial.href = "tel:" + cleanPhone;
     document.getElementById("contact-info").textContent = profile.name + " · " + cleanPhone;
-    share.hidden = !canShareFile();
-    guide.textContent = isIOS
-      ? "В меню «Поделиться» выберите «Контакты» или «Добавить в контакты», если такой пункт доступен."
-      : "Нажмите «Открыть карточку контакта». Если браузер скачает ONETAP.vcf, откройте его и выберите «Контакты».";
-    if (share.hidden) guide.textContent = "Откройте карточку контакта. Если браузер скачает ONETAP.vcf, откройте его для импорта.";
-    if (isAndroid) {
-      const dial = document.getElementById("dial-contact");
-      const copyName = document.getElementById("copy-name");
-      document.getElementById("import-card").hidden = true;
-      share.textContent = "Передать контакт в приложение";
-      dial.href = "tel:" + cleanPhone;
-      dial.hidden = copyName.hidden = false;
-      const info = document.getElementById("contact-info");
-      info.style.userSelect = "text";
-      guide.textContent = (share.hidden ? "" : "Если в меню приложений есть «Контакты», выберите их. ") +
-        "Можно скопировать имя, открыть набор номера и выбрать «Создать контакт». Вставьте имя и сохраните.";
-      copyName.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(profile.name);
-          copyName.textContent = "Имя скопировано";
-        } catch {
-          guide.textContent = "Выделите имя выше и скопируйте его вручную.";
-        }
-      };
-    }
+    guide.textContent = "В наборе номера выберите «Создать контакт» и сохраните номер.";
     function showOptions() {
-      if (!options.open) { if (options.showModal) options.showModal(); else options.setAttribute("open",""); }
+      if (options.open) return;
+      if (options.showModal) options.showModal();
+      else options.setAttribute("open", "");
     }
-    async function shareContact() {
-      try {
-        await navigator.share({files:[vCardFile()], title:profile.name});
-      } catch (error) {
-        if (error.name !== "AbortError") guide.textContent = "Не удалось открыть меню. Скопируйте номер или импортируйте контакт из .vcf.";
-      }
+    function closeOptions() {
+      if (options.close) options.close();
+      else options.removeAttribute("open");
     }
-    share.onclick = shareContact;
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(cleanPhone);
-        copy.textContent = "Номер скопирован";
-      } catch {
-        guide.textContent = "Выделите и скопируйте номер вручную: " + cleanPhone;
-        guide.style.userSelect = "text";
-      }
-    };
-    document.getElementById("export-card").onclick = downloadCard;
-    document.getElementById("dismiss-card").onclick = () => options.close ? options.close() : options.removeAttribute("open");
+    dial.addEventListener("click", closeOptions);
+    document.addEventListener("click", event => {
+      if (!options.open || saveLink.contains(event.target)) return;
+      const r = options.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right ||
+          event.clientY < r.top || event.clientY > r.bottom) closeOptions();
+    });
     saveLink.setAttribute("aria-label", "Сохранить контакт " + profile.name);
     function openContact() {
       const form = document.createElement("form");
@@ -585,11 +497,12 @@
       form.submit();
       form.remove();
     }
-    document.getElementById("import-card").onclick = openContact;
+
     saveLink.href = "#contact-options";
     saveLink.addEventListener("click", event => {
       event.preventDefault();
       if (!/^\+?\d{8,15}$/.test(cleanPhone)) {
+        dial.hidden = true;
         guide.textContent = "Сначала заполните номер телефона в генераторе.";
         showOptions();
         return;
