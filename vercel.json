@@ -1,4 +1,17 @@
 {
-  "functions": {"api/cards.js": {"includeFiles": "template/**"}},
-  "rewrites": [{"source":"/c/:id", "destination":"/api/cards?id=:id"}]
+  "functions": {
+    "api/cards.js": {
+      "includeFiles": "template/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/c/:id",
+      "destination": "/api/cards?id=:id"
+    },
+    {
+      "source": "/:alias([a-z0-9][a-z0-9-]{1,30}[a-z0-9])",
+      "destination": "/api/cards?alias=:alias"
+    }
+  ]
 }

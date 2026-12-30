@@ -8,7 +8,7 @@ const b64 = name => fs.readFileSync(path.join(base, name)).toString("base64");
 const target = path.join(base, "index.html");
 
 const logo = read("template/index.html").match(/<svg class="brand-logo"[\s\S]*?<\/svg>/)[0];
-const body = read("editor.html").replace("<!--logo-->", logo);
+const body = read("editor.html").replaceAll("<!--logo-->", logo);
 const literal = value => JSON.stringify(value).replace(/</g, "\\u003c");
 const constants = [
   "const TEMPLATE = " + literal(read("template/index.html").replace(/\r\n/g, "\n")) + ";",

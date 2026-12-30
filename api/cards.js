@@ -12,6 +12,8 @@ const assets = {
 const opts = {access:"private",addRandomSuffix:false,contentType:"application/json"};
 const validId = id => typeof id==="string" && /^[a-zA-Z0-9_-]{16}$/.test(id);
 const file = id => "cards/"+id+".json";
+const aliasFile = name => "addresses/"+name+".json";
+const validName = name => typeof name==="string" && /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(name) && !["api","admin","template","login","settings","index","assets","static","clients","create"].includes(name);
 const stats = id => "views/"+id+".json";
 async function read(path) {
   const blob=await get(path,{access:"private",useCache:false});
@@ -73,12 +75,17 @@ module.exports=async(req,res)=>{
   res.setHeader("X-Robots-Tag","noindex, nofollow");
   res.setHeader("Referrer-Policy","no-referrer");
   res.setHeader("X-Content-Type-Options","nosniff");
-  const id=req.query.id;
+  let id=req.query.id;
   try {
     if(req.method==="GET" || req.method==="HEAD"){
+      const alias=req.query.alias;
+      if(alias!==undefined){
+        if(!validName(alias))return res.status(404).end();
+        id=(await read(aliasFile(alias)))?.value;
+      }
       if(!validId(id)) return res.status(404).end();
       const item=await read(file(id));
-      if(!item) return res.status(404).send("Визитка не найдена");
+      if(!item || (alias && item.value.slug!==alias)) return res.status(404).send("Визитка не найдена");
       const {DOMParser}=await import("linkedom");
       const html=render(item.value,{...assets,DOMParser}).replace("</head>", '<link rel="manifest" href="/api/manifest?id='+id+'"></head>');
       if(req.method==="GET" && !/bot|preview|crawler|spider/i.test(req.headers["user-agent"]||"")) {
@@ -98,7 +105,7 @@ module.exports=async(req,res)=>{
       const items=await Promise.all(page.blobs.map(async b=>{
         const key=b.pathname.slice(6,-5);
         const [card,views]=await Promise.all([read(b.pathname),read(stats(key))]);
-        return card && {id:key,name:card.value.profile.name,views:views?.value||0};
+        return card && {id:key,name:card.value.profile.name,slug:card.value.slug||"",views:views?.value||0};
       }));
       return res.json({items:items.filter(Boolean),cursor:page.cursor||null});
     }
@@ -109,8 +116,31 @@ module.exports=async(req,res)=>{
       if(Buffer.byteLength(JSON.stringify(card))>3000000)return res.status(413).end();
       if(id && (typeof version!=="string" || !/^"[a-zA-Z0-9_-]+"$/.test(version)))return res.status(409).end();
       const key=id||randomBytes(12).toString("base64url");
-      const saved=await put(file(key),JSON.stringify(card),{...opts,...(id?{allowOverwrite:true,ifMatch:version}:{})});
-      return res.json({id:key,version:saved.etag.replace(/^W\//,"")});
+      const old=id?await read(file(id)):null;
+      if(id && old?.etag!==version)return res.status(409).end();
+      const slug=String(req.body.slug||old?.value.slug||"").trim().toLowerCase();
+      if(slug && !validName(slug))return res.status(400).json({error:"Выберите адрес из 3–32 латинских букв, цифр и дефисов. Дефис допустим только внутри."});
+      if(old?.value.slug && old.value.slug!==slug)return res.status(400).json({error:"Адрес уже закреплён за визиткой."});
+      card.slug=slug;
+      let claim;
+      if(slug && !old?.value.slug){
+        const path=aliasFile(slug);
+        if(await read(path))return res.status(409).json({error:"Адрес уже занят. Выберите другой."});
+        try{
+          claim=await put(path,JSON.stringify(key),{...opts,allowOverwrite:false});
+        }catch(error){
+          if(await read(path))return res.status(409).json({error:"Адрес уже занят. Выберите другой."});
+          throw error;
+        }
+      }
+      let saved;
+      try{
+        saved=await put(file(key),JSON.stringify(card),{...opts,...(id?{allowOverwrite:true,ifMatch:version}:{})});
+      }catch(error){
+        if(claim && (await read(file(key)))?.value.slug!==slug) await del(aliasFile(slug),{ifMatch:claim.etag});
+        throw error;
+      }
+      return res.json({id:key,slug,version:saved.etag.replace(/^W\//,"")});
     }
     if(!id)return res.status(400).end();
     if(action==="load"){
